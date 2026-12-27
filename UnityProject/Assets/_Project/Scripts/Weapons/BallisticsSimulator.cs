@@ -31,11 +31,11 @@ namespace SilenceGun.Weapons
 
         private void Awake()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlit != null)
-            {
-                _tracerMat = new Material(unlit) { color = new Color(1f, 0.9f, 0.65f, 0.85f) };
-            }
+            _tracerMat = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_UnlitFallback",
+                "Universal Render Pipeline/Unlit",
+                "Sprites/Default",
+                new Color(1f, 0.9f, 0.65f, 0.85f));
         }
 
         private void OnDestroy()

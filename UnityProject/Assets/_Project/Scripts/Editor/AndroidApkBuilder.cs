@@ -9,7 +9,7 @@ namespace SilenceGun.Editor
 {
     public static class AndroidApkBuilder
     {
-        private const string ApkFileName = "SilenceGun_Stage01_v0.1.0.apk";
+        private const string ApkFileName = "SilenceGun_Stage01_v0.1.1.apk";
 
         [MenuItem("SILENCE GUN/6. Build Android APK (ARM64)")]
         public static void BuildAndroidApk()
@@ -65,6 +65,21 @@ namespace SilenceGun.Editor
             BuildSummary summary = report.summary;
 
             Debug.Log($"[SILENCE GUN] APK Build Result: {summary.result}, Size: {summary.totalSize / (1024f * 1024f):F2} MB, Time: {summary.totalTime}, Errors: {summary.totalErrors}, Warnings: {summary.totalWarnings}, Path: {apkPath}");
+
+            if (report.steps != null)
+            {
+                foreach (var step in report.steps)
+                {
+                    if (step.messages == null) continue;
+                    foreach (var msg in step.messages)
+                    {
+                        if (msg.type == LogType.Warning || msg.type == LogType.Error || msg.type == LogType.Exception)
+                        {
+                            Debug.Log($"[SILENCE GUN] BuildStep [{step.name}] {msg.type}: {msg.content}");
+                        }
+                    }
+                }
+            }
 
             if (summary.result != BuildResult.Succeeded)
             {

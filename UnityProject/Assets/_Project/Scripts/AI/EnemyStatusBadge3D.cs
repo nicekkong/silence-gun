@@ -18,8 +18,11 @@ namespace SilenceGun.AI
         {
             _mpb = new MaterialPropertyBlock();
 
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            var mat = new Material(unlit != null ? unlit : Shader.Find("Sprites/Default"));
+            var mat = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_UnlitFallback",
+                "Universal Render Pipeline/Unlit",
+                "Sprites/Default",
+                Color.white);
 
             _badgeGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
             _badgeGo.name = "StatusBadge3D";
@@ -30,7 +33,7 @@ namespace SilenceGun.AI
             _badgeGo.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
             _badgeRenderer = _badgeGo.GetComponent<Renderer>();
-            _badgeRenderer.sharedMaterial = mat;
+            if (mat != null) _badgeRenderer.sharedMaterial = mat;
             _badgeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _badgeRenderer.receiveShadows = false;
             ApplyColor();

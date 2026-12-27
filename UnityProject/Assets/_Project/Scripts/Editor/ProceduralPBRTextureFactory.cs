@@ -105,10 +105,37 @@ namespace SilenceGun.Editor
             // Mobile-optimized Normandy Conifer Tree Materials (Poly Haven CC0 bark + alpha-cutout boughs)
             BuildNormandyTreeMaterials();
 
-            // Guarantee URP Particles/Unlit shader is included in Android APK via Resources asset
+            // Guarantee URP Particles/Unlit, Unlit, and Lit shaders are included in Android APK via Resources assets
             BuildImpactParticleResourceMaterial();
+            BuildFallbackResourceMaterial("Mat_UnlitFallback", "Universal Render Pipeline/Unlit", "Sprites/Default");
+            BuildFallbackResourceMaterial("Mat_LitFallback", "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit");
 
             AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildFallbackResourceMaterial(string assetName, string primaryShaderName, string fallbackShaderName)
+        {
+            const string resDir = "Assets/_Project/Resources";
+            EnsureDir(resDir);
+            string matPath = $"{resDir}/{assetName}.mat";
+
+            Shader shader = Shader.Find(primaryShaderName);
+            if (shader == null && !string.IsNullOrEmpty(fallbackShaderName))
+            {
+                shader = Shader.Find(fallbackShaderName);
+            }
+            if (shader == null) return;
+
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            mat.shader = shader;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+            EditorUtility.SetDirty(mat);
         }
 
         private static void BuildImpactParticleResourceMaterial()

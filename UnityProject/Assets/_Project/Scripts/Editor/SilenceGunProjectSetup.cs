@@ -19,18 +19,19 @@ namespace SilenceGun.Editor
         {
             PlayerSettings.companyName = "SilenceGunStudio";
             PlayerSettings.productName = "SILENCE GUN";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "0.1.1";
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.silencegunstudio.silencegun");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.bundleVersionCode = 2;
 
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
             {
-                GraphicsDeviceType.Vulkan,
-                GraphicsDeviceType.OpenGLES3
+                GraphicsDeviceType.OpenGLES3,
+                GraphicsDeviceType.Vulkan
             });
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -43,8 +44,9 @@ namespace SilenceGun.Editor
 
             EnsureLayers();
             EnsureUrpMobileQualityFeatures();
+            OptimizeAndroidAssetsForMemory();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SILENCE GUN] Android 1st-target settings (IL2CPP / ARM64 / Vulkan+GLES3 / ASTC / Min API 26 / Landscape / Mobile SSAO + Decal) applied.");
+            Debug.Log("[SILENCE GUN] Android 1st-target settings (v0.1.1 / code 2 / IL2CPP / ARM64 / GLES3+Vulkan / ASTC / Min API 26 / Landscape / Clean Mobile URP) applied.");
         }
 
         public static void EnsureUrpMobileQualityFeatures()
@@ -59,101 +61,160 @@ namespace SilenceGun.Editor
 
             bool dirty = false;
 
-            // 1. Mobile-tuned Screen Space Ambient Occlusion (crisp contact shadows under feet/walls/sandbags)
-            ScreenSpaceAmbientOcclusion ssao = FindFeature<ScreenSpaceAmbientOcclusion>(rendererData);
-            if (ssao == null)
+            // Remove SSAO_Mobile (DepthNormals) and Decal_Mobile (DBuffer 3-MRT) to avoid Android GPU/driver crashes on startup
+            var so = new SerializedObject(rendererData);
+            var list = so.FindProperty("m_RendererFeatures");
+            var map = so.FindProperty("m_RendererFeatureMap");
+            if (list != null && list.arraySize > 0)
             {
-                ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
-                ssao.name = "SSAO_Mobile";
-                AssetDatabase.AddObjectToAsset(ssao, rendererData);
-                AppendRendererFeature(rendererData, ssao);
+                list.ClearArray();
                 dirty = true;
             }
-
-            var ssaoSo = new SerializedObject(ssao);
-            var settings = ssaoSo.FindProperty("m_Settings");
-            if (settings != null)
+            if (map != null && map.arraySize > 0)
             {
-                SetBool(settings, "Downsample", true);
-                SetBool(settings, "AfterOpaque", false);
-                SetEnum(settings, "Source", 1);          // DepthNormals
-                SetEnum(settings, "NormalSamples", 0);   // Low (60 FPS mobile)
-                SetFloat(settings, "Intensity", 0.52f);
-                SetFloat(settings, "DirectLightingStrength", 0.22f);
-                SetFloat(settings, "Radius", 0.38f);
-                SetEnum(settings, "Samples", 0);         // Low (fast mobile)
-                if (ssaoSo.ApplyModifiedPropertiesWithoutUndo()) dirty = true;
+                map.ClearArray();
+                dirty = true;
+            }
+            if (dirty)
+            {
+                so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // 2. Decal Projector Renderer Feature (ready for bullet holes, scorch marks & moss weathering)
-            DecalRendererFeature decal = FindFeature<DecalRendererFeature>(rendererData);
-            if (decal == null)
+            Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(rendererPath);
+            for (int i = 0; i < subAssets.Length; i++)
             {
-                decal = ScriptableObject.CreateInstance<DecalRendererFeature>();
-                decal.name = "Decal_Mobile";
-                AssetDatabase.AddObjectToAsset(decal, rendererData);
-                AppendRendererFeature(rendererData, decal);
-                dirty = true;
+                Object sub = subAssets[i];
+                if (sub is ScreenSpaceAmbientOcclusion || sub is DecalRendererFeature)
+                {
+                    Object.DestroyImmediate(sub, true);
+                    dirty = true;
+                }
             }
 
             if (dirty)
             {
                 rendererData.SetDirty();
                 EditorUtility.SetDirty(rendererData);
-                AssetDatabase.SaveAssets();
-                Debug.Log("[SILENCE GUN] Mobile URP Renderer upgraded: SSAO_Mobile + Decal_Mobile enabled.");
+                Debug.Log("[SILENCE GUN] Mobile URP Renderer hardened: removed SSAO_Mobile and Decal_Mobile features.");
             }
-        }
 
-        private static T FindFeature<T>(ScriptableRendererData data) where T : ScriptableRendererFeature
-        {
-            if (data.rendererFeatures == null) return null;
-            for (int i = 0; i < data.rendererFeatures.Count; i++)
+            // Disable AdaptivePerformance on Mobile_RPAsset for maximum Android compatibility
+            const string rpPath = "Assets/Settings/Mobile_RPAsset.asset";
+            var rpAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(rpPath);
+            if (rpAsset != null)
             {
-                if (data.rendererFeatures[i] is T found) return found;
-            }
-            return null;
-        }
-
-        private static void AppendRendererFeature(ScriptableRendererData data, ScriptableRendererFeature feature)
-        {
-            var so = new SerializedObject(data);
-            var list = so.FindProperty("m_RendererFeatures");
-            var map = so.FindProperty("m_RendererFeatureMap");
-            if (list != null)
-            {
-                int idx = list.arraySize;
-                list.InsertArrayElementAtIndex(idx);
-                list.GetArrayElementAtIndex(idx).objectReferenceValue = feature;
-            }
-            if (map != null)
-            {
-                if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long localId))
+                var rpSo = new SerializedObject(rpAsset);
+                var adaptProp = rpSo.FindProperty("m_UseAdaptivePerformance");
+                if (adaptProp != null && adaptProp.boolValue)
                 {
-                    int mIdx = map.arraySize;
-                    map.InsertArrayElementAtIndex(mIdx);
-                    map.GetArrayElementAtIndex(mIdx).longValue = localId;
+                    adaptProp.boolValue = false;
+                    rpSo.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(rpAsset);
+                    dirty = true;
+                    Debug.Log("[SILENCE GUN] Mobile_RPAsset updated: m_UseAdaptivePerformance = false.");
                 }
             }
-            so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (dirty)
+            {
+                AssetDatabase.SaveAssets();
+            }
         }
 
-        private static void SetBool(SerializedProperty parent, string name, bool val)
+        public static void OptimizeAndroidAssetsForMemory()
         {
-            var p = parent.FindPropertyRelative(name);
-            if (p != null) p.boolValue = val;
+            int reimportedCount = 0;
+
+            // 1. Cap skybox HDRI to 1024px ASTC_6x6 on Android (was 2048px RGBAHalf ~16 MB uncompressed float)
+            const string hdriPath = "Assets/ThirdParty/PolyHaven_CC0/HDRI/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
+            if (ApplyAndroidTextureOverride(hdriPath, 1024, TextureImporterFormat.ASTC_6x6, TextureImporterCompression.Compressed))
+            {
+                reimportedCount++;
+            }
+
+            // 2. Enable Medium mesh compression and disable blendshapes on heavy character FBXs
+            string[] heroFbxs =
+            {
+                "Assets/ThirdParty/OptionA_FreeAAA/Characters/Allied/Allied_US_Ranger_Rigged.fbx",
+                "Assets/ThirdParty/OptionA_FreeAAA/Characters/German/German_Panzergrenadier.fbx"
+            };
+            for (int i = 0; i < heroFbxs.Length; i++)
+            {
+                var modelImp = AssetImporter.GetAtPath(heroFbxs[i]) as ModelImporter;
+                if (modelImp == null) continue;
+                bool changed = false;
+                if (modelImp.meshCompression != ModelImporterMeshCompression.Medium)
+                {
+                    modelImp.meshCompression = ModelImporterMeshCompression.Medium;
+                    changed = true;
+                }
+                if (modelImp.importBlendShapes)
+                {
+                    modelImp.importBlendShapes = false;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    modelImp.SaveAndReimport();
+                    reimportedCount++;
+                }
+            }
+
+            // 3. Cap PolyHaven model/texture Android max size to 512px ASTC_6x6
+            string[] polyFolders =
+            {
+                "Assets/ThirdParty/PolyHaven_CC0/Models",
+                "Assets/ThirdParty/PolyHaven_CC0/Textures"
+            };
+            string[] polyTexGuids = AssetDatabase.FindAssets("t:Texture2D", polyFolders);
+            for (int i = 0; i < polyTexGuids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(polyTexGuids[i]);
+                if (ApplyAndroidTextureOverride(path, 512, TextureImporterFormat.ASTC_6x6, TextureImporterCompression.Compressed))
+                {
+                    reimportedCount++;
+                }
+            }
+
+            // 4. Cap character auxiliary Occlusion / MetallicSmoothness maps to 512px ASTC_6x6 (keep BaseColor/Normal at 1024)
+            string[] charTexGuids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/ThirdParty/OptionA_FreeAAA/Characters" });
+            for (int i = 0; i < charTexGuids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(charTexGuids[i]);
+                if (path.Contains("Occlusion") || path.Contains("MetallicSmoothness"))
+                {
+                    if (ApplyAndroidTextureOverride(path, 512, TextureImporterFormat.ASTC_6x6, TextureImporterCompression.Compressed))
+                    {
+                        reimportedCount++;
+                    }
+                }
+            }
+
+            Debug.Log($"[SILENCE GUN] OptimizeAndroidAssetsForMemory complete (reimported {reimportedCount} assets).");
         }
 
-        private static void SetEnum(SerializedProperty parent, string name, int val)
+        private static bool ApplyAndroidTextureOverride(string assetPath, int maxSize, TextureImporterFormat format, TextureImporterCompression compression)
         {
-            var p = parent.FindPropertyRelative(name);
-            if (p != null) p.enumValueIndex = val;
-        }
+            var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (imp == null) return false;
 
-        private static void SetFloat(SerializedProperty parent, string name, float val)
-        {
-            var p = parent.FindPropertyRelative(name);
-            if (p != null) p.floatValue = val;
+            TextureImporterPlatformSettings settings = imp.GetPlatformTextureSettings("Android");
+            bool changed =
+                !settings.overridden ||
+                settings.maxTextureSize != maxSize ||
+                settings.format != format ||
+                settings.textureCompression != compression;
+
+            if (!changed) return false;
+
+            settings.name = "Android";
+            settings.overridden = true;
+            settings.maxTextureSize = maxSize;
+            settings.format = format;
+            settings.textureCompression = compression;
+            imp.SetPlatformTextureSettings(settings);
+            imp.SaveAndReimport();
+            return true;
         }
 
         public static void EnsureLayers()

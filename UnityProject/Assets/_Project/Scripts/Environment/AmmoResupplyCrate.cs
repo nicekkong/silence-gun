@@ -38,11 +38,13 @@ namespace SilenceGun.Environment
             _beaconRing.transform.localPosition = new Vector3(0f, 0.55f, 0f);
             _beaconRing.transform.localScale = new Vector3(0.32f, 0.03f, 0.32f);
             var ren = _beaconRing.GetComponent<Renderer>();
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            var mat = new Material(unlit != null ? unlit : Shader.Find("Sprites/Default"));
-            mat.color = new Color(0.98f, 0.84f, 0.28f, 0.90f);
-            ren.sharedMaterial = mat;
-            ren.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var mat = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_UnlitFallback",
+                "Universal Render Pipeline/Unlit",
+                "Sprites/Default",
+                new Color(0.98f, 0.84f, 0.28f, 0.90f));
+            if (mat != null && ren != null) ren.sharedMaterial = mat;
+            if (ren != null) ren.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private void Update()

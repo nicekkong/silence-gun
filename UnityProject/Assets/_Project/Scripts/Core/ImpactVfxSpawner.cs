@@ -43,17 +43,11 @@ namespace SilenceGun.Core
             }
             _instance = this;
 
-            Material resMat = Resources.Load<Material>("Mat_ImpactParticle");
-            if (resMat != null)
-            {
-                _particleMaterial = new Material(resMat) { color = Color.white };
-            }
-            else
-            {
-                Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-                _particleMaterial = new Material(shader) { color = Color.white };
-            }
+            _particleMaterial = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_ImpactParticle",
+                "Universal Render Pipeline/Particles/Unlit",
+                "Universal Render Pipeline/Unlit",
+                Color.white);
 
             _burstPool = new ObjectPool<ParticleSystem>(
                 createFunc: CreateBurst,
@@ -99,7 +93,7 @@ namespace SilenceGun.Core
             shape.radius = 0.04f;
 
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = _particleMaterial;
+            if (_particleMaterial != null) renderer.sharedMaterial = _particleMaterial;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
 
             go.SetActive(false);
@@ -140,7 +134,7 @@ namespace SilenceGun.Core
             var mr = shell.GetComponent<MeshRenderer>();
             if (mr != null)
             {
-                mr.sharedMaterial = _particleMaterial;
+                if (_particleMaterial != null) mr.sharedMaterial = _particleMaterial;
                 var mpb = new MaterialPropertyBlock();
                 mpb.SetColor("_BaseColor", new Color(0.92f, 0.72f, 0.24f, 1f));
                 mpb.SetColor("_Color", new Color(0.92f, 0.72f, 0.24f, 1f));

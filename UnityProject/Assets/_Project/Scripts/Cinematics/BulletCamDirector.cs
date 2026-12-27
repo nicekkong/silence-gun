@@ -42,28 +42,35 @@ namespace SilenceGun.Cinematics
 
         private void CreateBulletProxy()
         {
-            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
+            _bulletMaterial = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_LitFallback",
+                "Universal Render Pipeline/Lit",
+                "Universal Render Pipeline/Unlit",
+                new Color(0.92f, 0.72f, 0.32f));
+            if (_bulletMaterial != null)
+            {
+                if (_bulletMaterial.HasProperty("_Metallic")) _bulletMaterial.SetFloat("_Metallic", 0.9f);
+                if (_bulletMaterial.HasProperty("_Smoothness")) _bulletMaterial.SetFloat("_Smoothness", 0.8f);
+            }
 
-            _bulletMaterial = new Material(litShader != null ? litShader : unlitShader);
-            _bulletMaterial.color = new Color(0.92f, 0.72f, 0.32f);
-            if (_bulletMaterial.HasProperty("_Metallic")) _bulletMaterial.SetFloat("_Metallic", 0.9f);
-            if (_bulletMaterial.HasProperty("_Smoothness")) _bulletMaterial.SetFloat("_Smoothness", 0.8f);
-
-            _trailMaterial = new Material(unlitShader != null ? unlitShader : litShader);
-            _trailMaterial.color = new Color(1f, 0.95f, 0.82f, 0.7f);
+            _trailMaterial = RuntimeMaterialFactory.CreateSafeMaterial(
+                "Mat_UnlitFallback",
+                "Universal Render Pipeline/Unlit",
+                "Universal Render Pipeline/Lit",
+                new Color(1f, 0.95f, 0.82f, 0.7f));
 
             _bulletProxy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             _bulletProxy.name = "[BulletCamProjectile]";
             Destroy(_bulletProxy.GetComponent<Collider>());
             _bulletProxy.transform.localScale = new Vector3(0.032f, 0.08f, 0.032f);
-            _bulletProxy.GetComponent<Renderer>().sharedMaterial = _bulletMaterial;
+            var ren = _bulletProxy.GetComponent<Renderer>();
+            if (ren != null && _bulletMaterial != null) ren.sharedMaterial = _bulletMaterial;
 
             _trailRenderer = _bulletProxy.AddComponent<TrailRenderer>();
             _trailRenderer.time = 0.28f;
             _trailRenderer.startWidth = 0.045f;
             _trailRenderer.endWidth = 0.005f;
-            _trailRenderer.sharedMaterial = _trailMaterial;
+            if (_trailMaterial != null) _trailRenderer.sharedMaterial = _trailMaterial;
             _trailRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _trailRenderer.receiveShadows = false;
             _trailRenderer.minVertexDistance = 0.08f;

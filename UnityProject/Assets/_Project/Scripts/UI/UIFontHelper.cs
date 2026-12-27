@@ -116,7 +116,19 @@ namespace SilenceGun.UI
                 // Ignore OS enumeration errors and proceed with preferred candidates
             }
 
-            _cachedFont = Font.CreateDynamicFontFromOSFont(ordered.ToArray(), 24);
+            if (ordered.Count > 8)
+            {
+                ordered.RemoveRange(8, ordered.Count - 8);
+            }
+
+            try
+            {
+                _cachedFont = Font.CreateDynamicFontFromOSFont(ordered.ToArray(), 24);
+            }
+            catch
+            {
+                _cachedFont = null;
+            }
             if (_cachedFont == null)
             {
                 _cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
