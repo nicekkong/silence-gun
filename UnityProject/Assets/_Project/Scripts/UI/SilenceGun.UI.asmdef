@@ -1,0 +1,21 @@
+{
+    "name": "SilenceGun.UI",
+    "rootNamespace": "SilenceGun.UI",
+    "references": [
+        "SilenceGun.Core",
+        "SilenceGun.Player",
+        "SilenceGun.Weapons",
+        "SilenceGun.Cinematics",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

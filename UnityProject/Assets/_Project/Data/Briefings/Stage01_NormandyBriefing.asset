@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2335123f90bd4db998f3ea253ade63e, type: 3}
+  m_Name: Stage01_NormandyBriefing
+  m_EditorClassIdentifier: SilenceGun.Core::SilenceGun.Core.MissionBriefingSO
+  missionCodeName: "\uC791\uC804\uBA85: \uC0AC\uC77C\uB7F0\uD2B8 \uB358 (Silent Dawn)"
+  eraDateLocation: "1944.06.03 09:30 \xB7 \uB178\uB974\uB9DD\uB514 \uD6C4\uBC29 \uCCA0\uB3C4 \uBCF4\uAE09 \uAE30\uC9C0 (\uB9D1\uC74C)"
+  commanderBriefingText: "\uC694\uC6D0, \uC0C1\uB959 \uC791\uC804\uAE4C\uC9C0 72\uC2DC\uAC04 \uB0A8\uC558\uB2E4.\n\uB178\uB974\uB9DD\uB514 \uD6C4\uBC29 \uCCA0\uB3C4 \uAE30\uC9C0\uC758 \uC9C0\uD718 \uC7A5\uAD50\uB97C \uD754\uC801 \uC5C6\uC774 \uC81C\uAC70\uD558\uB77C.\n\uC9C0\uB3C4 \uD540\uC744 \uB20C\uB7EC \uC815\uCC30 \uC815\uBCF4\uC640 \uD658\uACBD \uAE30\uBBF9\uC744 \uD655\uC778\uD55C \uB4A4, \uCE68\uD22C \uAC70\uC810\uC744 \uC120\uD0DD\uD574 \uC784\uBB34 \uBA85\uB839\uC11C\uC5D0 \uB0A0\uC778\uD558\uB77C."
+  hotspots:
+  - id: officer
+    title: "\uC9C0\uD718 \uC7A5\uAD50 \xB7 \uCCA0\uBAA8"
+    pinCategory: Target
+    storyNote: "\uC911\uC559 \uBC99\uCEE4 \uC0C1\uBD80\uC5D0\uC11C \uC21C\uCC30 \uC911. \uAC15\uD654 \uCCA0\uBAA8\uB97C \uCC29\uC6A9\uD558\uACE0 \uC788\uC5B4 \uC800\uC18D \uC544\uC74C\uC18D\uD0C4(De Lisle)\uC73C\uB85C\uB294 \uB3C4\uD0C4\uB420 \uC218 \uC788\uC2B5\uB2C8\uB2E4. Kar98k \uAD00\uD1B5 \uC0AC\uACA9\uC744 \uAD8C\uC7A5\uD569\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.5, y: 0.8}
+    cameraAnchorName: Cam_Officer
+    pinColor: {r: 0.84, g: 0.18, b: 0.16, a: 0.95}
+    reconPhoto: {fileID: 21300000, guid: 5e132216ce2ba4e1ebc9223e8ca933ea, type: 3}
+  - id: alarm
+    title: "\uACBD\uBCF4\uAE30 \uBC30\uC804\uBC18"
+    pinCategory: Alarm
+    storyNote: "\uC911\uC559 \uBC99\uCEE4 \uC804\uBA74 \uBCBD\uBA74\uC758 \uC0AC\uC774\uB80C \uBC30\uC804\uBC18\uC785\uB2C8\uB2E4. \uC0AC\uC804\uC5D0 \uC800\uACA9\uC73C\uB85C \uD30C\uAD34\uD558\uBA74 \uC218\uC0C9 \uC911\uC778 \uBCF4\uCD08\uBCD1\uC774 \uACBD\uBCF4\uB97C \uC6B8\uB9AC\uC9C0 \uBABB\uD569\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.68, y: 0.72}
+    cameraAnchorName: Cam_Alarm
+    pinColor: {r: 0.85, g: 0.64, b: 0.12, a: 0.95}
+    reconPhoto: {fileID: 21300000, guid: 08faf4de59ccf41209ee19396d6bd674, type: 3}
+  - id: crane
+    title: "\uB9E4\uB2EC\uB9B0 \uD654\uBB3C \uACE0\uB9AC"
+    pinCategory: Sabotage
+    storyNote: "\uBCF4\uCD08\uBCD1 2\uBA85\uC774 \uAD50\uCC28 \uC21C\uCC30\uD558\uB294 \uCCA0\uB3C4 \uD558\uC5ED\uC7A5 \uC0C1\uBD80\uC785\uB2C8\uB2E4. \uACE0\uB9AC\uB97C \uB04A\uC73C\uBA74 \uC0AC\uACE0\uC0AC\uB85C \uD310\uC815\uB418\uC5B4 \uC2DC\uCCB4\uB97C \uB4E4\uCF1C\uB3C4 \uC800\uACA9\uC218\uAC00 \uBC1C\uAC01\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.36, y: 0.52}
+    cameraAnchorName: Cam_Crane
+    pinColor: {r: 0.18, g: 0.52, b: 0.82, a: 0.95}
+    reconPhoto: {fileID: 21300000, guid: 6b2d6c185c99341de861ad36a420422a, type: 3}
+  - id: barrel
+    title: "\uC5F0\uB8CC \uB4DC\uB7FC\uD1B5"
+    pinCategory: Sabotage
+    storyNote: "\uBB34\uC804\uBCD1 \uC21C\uCC30\uB85C \uC778\uADFC\uC5D0 \uC801\uC7AC\uB41C \uC5F0\uB8CC\uD1B5\uC785\uB2C8\uB2E4. \uD3ED\uBC1C\uC74C\uC774 \uD06C\uC9C0\uB9CC \uBB34\uC804\uBCD1\uC758 \uACBD\uBCF4 \uD638\uCD9C\uC744 \uC989\uC2DC \uCC28\uB2E8\uD558\uAC70\uB098 \uC801 \uC2DC\uC120\uC744 \uC720\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.76, y: 0.54}
+    cameraAnchorName: Cam_Barrel
+    pinColor: {r: 0.86, g: 0.36, b: 0.12, a: 0.95}
+    reconPhoto: {fileID: 21300000, guid: 22d07d176847241fe92940c2158232cf, type: 3}
+  insertionPoints:
+  - id: west
+    label: "\uC11C\uCE21 \uC218\uD480 \uC6B0\uD68C\uB85C (\uC740\uC2E0 \uAD8C\uC7A5)"
+    tacticalNote: "\uD654\uBB3C \uD06C\uB808\uC778\uACFC \uC9C0\uD718 \uC7A5\uAD50 \uC2DC\uC57C\uAC01\uC744 \uC7A1\uAE30 \uC720\uB9AC\uD55C \uC548\uC804\uD55C \uC740\uC2E0 \uC2DC\uC791\uC810\uC785\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.18, y: 0.18}
+    spawnAnchorName: Spawn_West
+  - id: east
+    label: "\uB3D9\uCE21 \uCCA0\uB3C4 \uBC30\uC218\uB85C (\uC554\uC0B4 \uC811\uADFC)"
+    tacticalNote: "\uBC30\uC218\uB85C \uBCF4\uCD08\uBCD1 \uBC30\uD6C4\uB85C \uC989\uC2DC \uC9C4\uC785\uD574 \uBB34\uC18C\uC74C \uC554\uC0B4 \uD6C4 \uC6B0\uD68C\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    mapNormalizedPos: {x: 0.82, y: 0.18}
+    spawnAnchorName: Spawn_East

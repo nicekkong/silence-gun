@@ -1,0 +1,112 @@
+{
+  "materials": [
+    {
+      "name": "Chrome",
+      "baseColor": "Chrome_BaseColor.png",
+      "normal": "Chrome_Normal.png",
+      "metallicSmoothness": "Chrome_MetallicSmoothness.png",
+      "occlusion": "Chrome_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "Cloth",
+      "baseColor": "Cloth_BaseColor.png",
+      "normal": "Cloth_Normal.png",
+      "metallicSmoothness": "Cloth_MetallicSmoothness.png",
+      "occlusion": "Cloth_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "Helmet",
+      "baseColor": "Helmet_BaseColor.png",
+      "normal": "Helmet_Normal.png",
+      "metallicSmoothness": "Helmet_MetallicSmoothness.png",
+      "occlusion": "Helmet_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "Leather",
+      "baseColor": "Leather_BaseColor.png",
+      "normal": "Leather_Normal.png",
+      "metallicSmoothness": "Leather_MetallicSmoothness.png",
+      "occlusion": "Leather_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "Skin",
+      "baseColor": "Skin_BaseColor.png",
+      "normal": "Skin_Normal.png",
+      "metallicSmoothness": "Skin_MetallicSmoothness.png",
+      "occlusion": "Skin_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "TanPlastic",
+      "baseColor": "TanPlastic_BaseColor.png",
+      "normal": "TanPlastic_Normal.png",
+      "metallicSmoothness": "TanPlastic_MetallicSmoothness.png",
+      "occlusion": "TanPlastic_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    }
+  ]
+}

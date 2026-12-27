@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8efa7352697cb47edbac8c806c3cbfaf, type: 3}
+  m_Name: DeLisle_Carbine
+  m_EditorClassIdentifier: SilenceGun.Weapons::SilenceGun.Weapons.WeaponDefinitionSO
+  weaponName: De Lisle Commando Carbine
+  eraLabel: "1943 / \uC601\uAD6D"
+  isSemiAuto: 0
+  baseDamage: 115
+  baseMuzzleVelocity: 260
+  gravityScale: 1.8
+  basePenetration: 0.45
+  baseNoiseRadius: 4
+  impactImpulse: 14
+  baseSwayAmplitude: 0.5
+  baseBreathDuration: 5
+  baseBoltCycleTime: 1.15
+  magazineSize: 5
+  defaultMinZoom: 2
+  defaultMaxZoom: 8

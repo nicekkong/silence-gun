@@ -1,0 +1,94 @@
+{
+  "materials": [
+    {
+      "name": "ammopouchesgerman_low",
+      "baseColor": "ammopouchesgerman_low_BaseColor.png",
+      "normal": "ammopouchesgerman_low_Normal.png",
+      "metallicSmoothness": "ammopouchesgerman_low_MetallicSmoothness.png",
+      "occlusion": "ammopouchesgerman_low_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "helmetm42_low",
+      "baseColor": "helmetm42_low_BaseColor.png",
+      "normal": "helmetm42_low_Normal.png",
+      "metallicSmoothness": "helmetm42_low_MetallicSmoothness.png",
+      "occlusion": "helmetm42_low_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "Material.003",
+      "baseColor": "Material.003_BaseColor.png",
+      "normal": "Material.003_Normal.png",
+      "metallicSmoothness": "Material.003_MetallicSmoothness.png",
+      "occlusion": "Material.003_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "scrimleaves_low",
+      "baseColor": "scrimleaves_low_BaseColor.png",
+      "normal": "scrimleaves_low_Normal.png",
+      "metallicSmoothness": "scrimleaves_low_MetallicSmoothness.png",
+      "occlusion": "scrimleaves_low_Occlusion.png",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    },
+    {
+      "name": "scrimwire_low",
+      "baseColor": "scrimwire_low_BaseColor.png",
+      "normal": "scrimwire_low_Normal.png",
+      "metallicSmoothness": "scrimwire_low_MetallicSmoothness.png",
+      "occlusion": "",
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallicFactor": 1.0,
+      "smoothnessFactor": 1.0,
+      "alphaClip": false,
+      "alphaCutoff": 0.5,
+      "doubleSided": true
+    }
+  ]
+}

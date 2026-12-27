@@ -1,0 +1,16 @@
+{
+    "name": "SilenceGun.Environment",
+    "rootNamespace": "SilenceGun.Environment",
+    "references": [
+        "SilenceGun.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

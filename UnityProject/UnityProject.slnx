@@ -1,0 +1,12 @@
+﻿<Solution>
+  <Project Path="SilenceGun.Core.csproj" />
+  <Project Path="SilenceGun.Cinematics.csproj" />
+  <Project Path="SilenceGun.AI.csproj" />
+  <Project Path="SilenceGun.Environment.csproj" />
+  <Project Path="SilenceGun.Player.csproj" />
+  <Project Path="SilenceGun.Editor.csproj" />
+  <Project Path="SilenceGun.Weapons.csproj" />
+  <Project Path="SilenceGun.UI.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+</Solution>

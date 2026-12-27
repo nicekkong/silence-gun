@@ -1,0 +1,28 @@
+{
+    "name": "SilenceGun.Editor",
+    "rootNamespace": "SilenceGun.Editor",
+    "references": [
+        "SilenceGun.Core",
+        "SilenceGun.Environment",
+        "SilenceGun.AI",
+        "SilenceGun.Cinematics",
+        "SilenceGun.Weapons",
+        "SilenceGun.Player",
+        "SilenceGun.UI",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

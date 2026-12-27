@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8efa7352697cb47edbac8c806c3cbfaf, type: 3}
+  m_Name: Kar98k_Schalldaempfer
+  m_EditorClassIdentifier: SilenceGun.Weapons::SilenceGun.Weapons.WeaponDefinitionSO
+  weaponName: "Kar98k Custom \"Schalld\xE4mpfer\""
+  eraLabel: "1944 / \uB3C5\uC77C"
+  isSemiAuto: 0
+  baseDamage: 135
+  baseMuzzleVelocity: 580
+  gravityScale: 1.1
+  basePenetration: 1
+  baseNoiseRadius: 9
+  impactImpulse: 22
+  baseSwayAmplitude: 0.58
+  baseBreathDuration: 4.5
+  baseBoltCycleTime: 1.25
+  magazineSize: 5
+  defaultMinZoom: 2
+  defaultMaxZoom: 12
