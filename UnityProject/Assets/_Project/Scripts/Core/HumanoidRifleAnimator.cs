@@ -85,6 +85,8 @@ namespace SilenceGun.Core
         private Quaternion _rifleOrigLocalRot;
         private bool _rifleDetached;
         private bool _rifleCached;
+        private Quaternion _visualOrigLocalRot = Quaternion.identity;
+        private Coroutine _rifleSettleRoutine;
 
         public void Configure(
             Animator anim,
@@ -145,6 +147,7 @@ namespace SilenceGun.Core
         {
             if (animator == null) return;
             _visualChild = animator.transform != transform ? animator.transform : null;
+            if (_visualChild != null) _visualOrigLocalRot = _visualChild.localRotation;
             if (!animator.isHuman) return;
             _rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             _rightMiddle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
@@ -221,86 +224,96 @@ namespace SilenceGun.Core
         {
             if (!_isAlive) return;
             _isAlive = false;
-            _flinchTimer = 0f;
 
+            // Keep procedural ragdoll bones disabled to prevent unconstrained CharacterJoint leg twists & floating explosions
+            SetRagdollActive(false, Vector3.zero);
+
+            if (_deathRoutine != null) { StopCoroutine(_deathRoutine); _deathRoutine = null; }
             DropRiflePhysically(impulse);
 
-            if (animator == null)
-            {
-                SetRagdollActive(true, impulse);
-                return;
-            }
+            Vector3 flatShotDir = new Vector3(impulse.x, 0f, impulse.z);
+            bool hasDir = flatShotDir.sqrMagnitude > 0.001f;
+            if (hasDir) flatShotDir.Normalize();
+            float frontDot = hasDir ? Vector3.Dot(transform.forward, -flatShotDir) : 1f;
+            bool fallForward = (zone == HitZone.Limb) || (hasDir && frontDot < -0.15f);
 
-            if (_deathRoutine != null) StopCoroutine(_deathRoutine);
-            animator.SetBool(HashDead, true);
+            // Short clamped upper-body snap only (never modifies legs/hips)
+            _flinchZone = zone;
+            _flinchTimer = 0.22f;
+            _flinchLocalDir = transform.InverseTransformDirection(hasDir ? flatShotDir : -transform.forward);
 
-            // Head/Neck kills snap straight into focused Physics Ragdoll for unmistakable instant headshot impact!
-            if (zone == HitZone.Head || zone == HitZone.Neck || ragdollBodies == null || ragdollBodies.Length == 0)
+            if (animator != null)
             {
-                if (ragdollBodies != null && ragdollBodies.Length > 0)
+                animator.enabled = true;
+                if (animator.layerCount > 1) animator.SetLayerWeight(1, 0f);
+                animator.SetInteger(HashDeathType, fallForward ? 1 : 0);
+                animator.SetBool(HashDead, true);
+                if (animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
                 {
-                    animator.enabled = false;
-                    SetRagdollActive(true, Vector3.zero);
-                    ApplyZoneRagdollImpulse(zone, hitPoint, impulse);
+                    animator.CrossFadeInFixedTime(fallForward ? "Death_Forward" : "Death_Back", 0.08f, 0);
                 }
-                return;
             }
 
-            // Torso / Limb kills: brief dramatic Mixamo death animation -> smooth Physics Ragdoll collapse!
-            int deathType = zone == HitZone.Limb ? 1 : 0;
-            animator.SetInteger(HashDeathType, deathType);
-            float animLeadTime = zone == HitZone.Limb ? 0.58f : 0.55f;
-            _deathRoutine = StartCoroutine(HybridDeathToRagdollRoutine(animLeadTime, zone, hitPoint, impulse));
+            _deathRoutine = StartCoroutine(GroundCollapseRoutine(fallForward, hasDir ? flatShotDir : Vector3.zero));
         }
 
-        private System.Collections.IEnumerator HybridDeathToRagdollRoutine(float leadTime, HitZone zone, Vector3 hitPoint, Vector3 impulse)
+        private System.Collections.IEnumerator GroundCollapseRoutine(bool fallForward, Vector3 flatShotDir)
         {
-            yield return new WaitForSeconds(leadTime);
-            if (_isAlive) yield break;
-            if (animator != null) animator.enabled = false;
-            SetRagdollActive(true, Vector3.zero);
-            ApplyZoneRagdollImpulse(zone, hitPoint, impulse * 0.85f);
+            Vector3 startPos = transform.position;
+            Quaternion startRootRot = transform.rotation;
+            Quaternion targetRootRot = startRootRot;
+            if (flatShotDir.sqrMagnitude > 0.01f)
+            {
+                Vector3 desiredFwd = fallForward ? flatShotDir : -flatShotDir;
+                desiredFwd.y = 0f;
+                if (desiredFwd.sqrMagnitude > 0.01f)
+                {
+                    targetRootRot = Quaternion.LookRotation(desiredFwd.normalized, Vector3.up);
+                }
+            }
+
+            float groundY = startPos.y;
+            Vector3 groundNormal = Vector3.up;
+            int groundMask = ~((1 << 9) | (1 << 12));
+            if (Physics.Raycast(startPos + Vector3.up * 1.4f, Vector3.down, out RaycastHit hit, 4.0f, groundMask, QueryTriggerInteraction.Ignore))
+            {
+                groundY = hit.point.y;
+                groundNormal = hit.normal;
+            }
+            Vector3 clampedNormal = Vector3.RotateTowards(Vector3.up, groundNormal, 20f * Mathf.Deg2Rad, 0f).normalized;
+            Quaternion slopeTilt = Quaternion.FromToRotation(Vector3.up, clampedNormal);
+            Quaternion startVisRot = _visualChild != null ? _visualChild.localRotation : Quaternion.identity;
+            Quaternion targetVisRot = Quaternion.Inverse(targetRootRot) * slopeTilt * targetRootRot * _visualOrigLocalRot;
+
+            const float duration = 0.45f;
+            float elapsed = 0f;
+            while (elapsed < duration && !_isAlive)
+            {
+                elapsed += Time.deltaTime;
+                float u = Mathf.Clamp01(elapsed / duration);
+                float rotU = Mathf.Clamp01(elapsed / 0.16f);
+
+                transform.rotation = Quaternion.Slerp(startRootRot, targetRootRot, rotU);
+                Vector3 p = transform.position;
+                p.y = Mathf.Lerp(startPos.y, groundY, u);
+                transform.position = p;
+
+                if (_visualChild != null)
+                {
+                    _visualChild.localRotation = Quaternion.Slerp(startVisRot, targetVisRot, u);
+                }
+                yield return null;
+            }
+
+            if (!_isAlive)
+            {
+                transform.rotation = targetRootRot;
+                Vector3 p = transform.position;
+                p.y = groundY;
+                transform.position = p;
+                if (_visualChild != null) _visualChild.localRotation = targetVisRot;
+            }
             _deathRoutine = null;
-        }
-
-        private void ApplyZoneRagdollImpulse(HitZone zone, Vector3 hitPoint, Vector3 impulse)
-        {
-            if (ragdollBodies == null || ragdollBodies.Length == 0) return;
-            Vector3 dir = impulse.sqrMagnitude > 0.001f ? impulse.normalized : -transform.forward;
-            float mag = Mathf.Clamp(impulse.magnitude, 14f, 34f);
-
-            Transform headT = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
-            Transform spineT = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
-            Transform hipsT = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
-
-            Rigidbody headRb = headT != null ? headT.GetComponent<Rigidbody>() : null;
-            Rigidbody spineRb = spineT != null ? spineT.GetComponent<Rigidbody>() : null;
-            Rigidbody hipsRb = hipsT != null ? hipsT.GetComponent<Rigidbody>() : null;
-
-            if (zone == HitZone.Head || zone == HitZone.Neck)
-            {
-                if (headRb != null) headRb.AddForce(dir * (mag * 1.65f) + Vector3.up * 3.5f, ForceMode.Impulse);
-                if (spineRb != null) spineRb.AddForce(dir * (mag * 0.60f), ForceMode.Impulse);
-            }
-            else if (zone == HitZone.Limb)
-            {
-                if (hipsRb != null) hipsRb.AddForce(dir * (mag * 0.85f) + Vector3.up * 2.0f, ForceMode.Impulse);
-                // Knock nearest leg/limb too
-                Rigidbody closest = null;
-                float bestSq = float.MaxValue;
-                for (int i = 0; i < ragdollBodies.Length; i++)
-                {
-                    if (ragdollBodies[i] == null) continue;
-                    float d = (ragdollBodies[i].worldCenterOfMass - hitPoint).sqrMagnitude;
-                    if (d < bestSq) { bestSq = d; closest = ragdollBodies[i]; }
-                }
-                if (closest != null) closest.AddForceAtPosition(dir * (mag * 1.1f), hitPoint, ForceMode.Impulse);
-            }
-            else
-            {
-                if (spineRb != null) spineRb.AddForce(dir * (mag * 1.1f) + Vector3.up * 2.5f, ForceMode.Impulse);
-                else if (impactTargetBody != null) impactTargetBody.AddForce(dir * mag + Vector3.up * 2.5f, ForceMode.Impulse);
-            }
         }
 
         private void DropRiflePhysically(Vector3 impulse)
@@ -329,10 +342,34 @@ namespace SilenceGun.Core
             if (rb == null) rb = riflePivot.gameObject.AddComponent<Rigidbody>();
             rb.mass = 3.2f;
             rb.isKinematic = false;
-            Vector3 push = (impulse.sqrMagnitude > 0.01f ? impulse.normalized : transform.right) * 2.4f + Vector3.up * 2.6f;
+            Vector3 flatImpulse = new Vector3(impulse.x, 0f, impulse.z);
+            Vector3 push = (flatImpulse.sqrMagnitude > 0.01f ? flatImpulse.normalized : transform.right) * 1.15f + Vector3.up * 0.95f;
             rb.AddForce(push, ForceMode.Impulse);
-            rb.AddTorque(new Vector3(Random.Range(-6f, 6f), Random.Range(-5f, 5f), Random.Range(-8f, 8f)), ForceMode.Impulse);
+            rb.AddTorque(new Vector3(Random.Range(-3.5f, 3.5f), Random.Range(-3.5f, 3.5f), Random.Range(-3.5f, 3.5f)), ForceMode.Impulse);
             StartCoroutine(PlayRifleDropSfxDelayed(0.28f));
+            if (_rifleSettleRoutine != null) StopCoroutine(_rifleSettleRoutine);
+            _rifleSettleRoutine = StartCoroutine(SettleDroppedRifleAfter(2.2f));
+        }
+
+        private System.Collections.IEnumerator SettleDroppedRifleAfter(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (_rifleDetached && riflePivot != null)
+            {
+                var rb = riflePivot.GetComponent<Rigidbody>();
+                if (rb != null)
+                {
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
+                    rb.isKinematic = true;
+                }
+                var col = riflePivot.GetComponent<BoxCollider>();
+                if (col != null) col.enabled = false;
+            }
+            _rifleSettleRoutine = null;
         }
 
         private System.Collections.IEnumerator PlayRifleDropSfxDelayed(float delay)
@@ -345,7 +382,15 @@ namespace SilenceGun.Core
         {
             if (riflePivot == null || !_rifleDetached) return;
             var rb = riflePivot.GetComponent<Rigidbody>();
-            if (rb != null) { rb.isKinematic = true; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            if (rb != null)
+            {
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+                rb.isKinematic = true;
+            }
             var col = riflePivot.GetComponent<BoxCollider>();
             if (col != null) col.enabled = false;
             riflePivot.SetParent(_rifleOrigParent, false);
@@ -363,13 +408,16 @@ namespace SilenceGun.Core
             }
             if (_isAlive) return;
             if (_deathRoutine != null) { StopCoroutine(_deathRoutine); _deathRoutine = null; }
+            if (_rifleSettleRoutine != null) { StopCoroutine(_rifleSettleRoutine); _rifleSettleRoutine = null; }
             _isAlive = true;
             _flinchTimer = 0f;
             RestoreRifleAttachment();
             SetRagdollActive(false, Vector3.zero);
+            if (_visualChild != null) _visualChild.localRotation = _visualOrigLocalRot;
             if (animator != null)
             {
                 animator.enabled = true;
+                if (animator.layerCount > 1) animator.SetLayerWeight(1, 1f);
                 animator.SetBool(HashDead, false);
                 if (animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
                 {
@@ -473,10 +521,10 @@ namespace SilenceGun.Core
 
         private void LateUpdate()
         {
-            if (!_isAlive || animator == null || riflePivot == null) return;
+            if (animator == null) return;
             if (_rightHand == null) CacheBones();
 
-            // Procedural directional hit-zone flinch snap (stacks cleanly atop Mixamo Hit clip!)
+            // Short clamped upper-body impact snap (also plays briefly at death frame 0, never touches legs/hips)
             if (_flinchTimer > 0f)
             {
                 _flinchTimer = Mathf.Max(0f, _flinchTimer - Time.deltaTime);
@@ -487,18 +535,24 @@ namespace SilenceGun.Core
 
                 if ((_flinchZone == HitZone.Head || _flinchZone == HitZone.Neck) && _headBone != null)
                 {
-                    _headBone.localRotation *= Quaternion.Euler(pitch * 38f * kick, 0f, roll * 26f * kick);
-                    if (_chest != null) _chest.localRotation *= Quaternion.Euler(pitch * 14f * kick, 0f, 0f);
+                    float headPitch = Mathf.Clamp(pitch * 22f * kick, -22f, 22f);
+                    float headRoll = Mathf.Clamp(roll * 18f * kick, -18f, 18f);
+                    _headBone.localRotation *= Quaternion.Euler(headPitch, 0f, headRoll);
+                    if (_chest != null) _chest.localRotation *= Quaternion.Euler(Mathf.Clamp(pitch * 10f * kick, -10f, 10f), 0f, 0f);
                 }
-                else if (_flinchZone == HitZone.Limb && _spineBone != null)
+                else if (_flinchZone == HitZone.Limb && _chest != null && _isAlive)
                 {
-                    _spineBone.localRotation *= Quaternion.Euler(22f * kick, roll * 18f * kick, 0f);
+                    _chest.localRotation *= Quaternion.Euler(Mathf.Clamp(12f * kick, -14f, 14f), Mathf.Clamp(roll * 12f * kick, -14f, 14f), 0f);
                 }
                 else if (_chest != null)
                 {
-                    _chest.localRotation *= Quaternion.Euler(pitch * 28f * kick, roll * 16f * kick, 0f);
+                    float chestPitch = Mathf.Clamp(pitch * 14f * kick, -14f, 14f);
+                    float chestRoll = Mathf.Clamp(roll * 10f * kick, -14f, 14f);
+                    _chest.localRotation *= Quaternion.Euler(chestPitch, chestRoll, 0f);
                 }
             }
+
+            if (!_isAlive || riflePivot == null) return;
 
             if (_rightHand == null || _rifleDetached) return;
 
@@ -562,7 +616,16 @@ namespace SilenceGun.Core
         /// </summary>
         public void HandleAnimatorIK(int layerIndex)
         {
-            if (!_isAlive || animator == null) return;
+            if (animator == null) return;
+            if (!_isAlive)
+            {
+                animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 0f);
+                animator.SetIKRotationWeight(AvatarIKGoal.RightHand, 0f);
+                animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0f);
+                animator.SetIKRotationWeight(AvatarIKGoal.LeftHand, 0f);
+                animator.SetLookAtWeight(0f);
+                return;
+            }
 
             if (rightHandGrip != null && _currentRightIkWeight > 0.01f)
             {

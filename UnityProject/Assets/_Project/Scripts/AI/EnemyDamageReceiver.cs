@@ -131,6 +131,18 @@ namespace SilenceGun.AI
                 if (helmetRigidbody != null) helmetRigidbody.isKinematic = true;
                 if (helmetCollider != null) helmetCollider.enabled = false;
             }
+            SetHitboxCollidersEnabled(true);
+        }
+
+        private void SetHitboxCollidersEnabled(bool enabled)
+        {
+            var hitboxes = GetComponentsInChildren<HitboxPart>(true);
+            for (int i = 0; i < hitboxes.Length; i++)
+            {
+                if (hitboxes[i] == null) continue;
+                var col = hitboxes[i].GetComponent<Collider>();
+                if (col != null) col.enabled = enabled;
+            }
         }
 
         private void CacheInitialTransforms()
@@ -223,6 +235,7 @@ namespace SilenceGun.AI
                 }
                 if (helmetCollider != null) helmetCollider.enabled = false;
             }
+            SetHitboxCollidersEnabled(true);
         }
 
         public DamageResult ApplyDamage(DamageInfo info)
@@ -271,6 +284,10 @@ namespace SilenceGun.AI
                 _isAlive = false;
                 DeathCause = info.Cause;
                 result.Killed = true;
+
+                if (_staggerRoutine != null) { StopCoroutine(_staggerRoutine); _staggerRoutine = null; }
+                if (visualRoot != null) visualRoot.localRotation = Quaternion.identity;
+                SetHitboxCollidersEnabled(false);
 
                 if (info.Cause == KillCause.Bullet)
                 {
