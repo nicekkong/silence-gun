@@ -133,11 +133,27 @@ namespace SilenceGun.UI
             _percentText.color = new Color(0.88f, 0.84f, 0.68f, 0.95f);
             _percentText.text = "0%";
             _percentText.raycastTarget = false;
+
+            // Subtle device / graphics API footer for non-USB diagnostics
+            var infoGo = new GameObject("DeviceInfoText", typeof(RectTransform), typeof(Text));
+            infoGo.transform.SetParent(canvasGo.transform, false);
+            var infoRt = infoGo.GetComponent<RectTransform>();
+            infoRt.anchorMin = new Vector2(0.05f, 0.04f);
+            infoRt.anchorMax = new Vector2(0.95f, 0.11f);
+            infoRt.offsetMin = Vector2.zero;
+            infoRt.offsetMax = Vector2.zero;
+            var infoTxt = infoGo.GetComponent<Text>();
+            infoTxt.font = font;
+            infoTxt.fontSize = 22;
+            infoTxt.alignment = TextAnchor.MiddleCenter;
+            infoTxt.color = new Color32(0x7D, 0x8A, 0x7B, 0xFF);
+            infoTxt.text = $"v{Application.version} · {SystemInfo.graphicsDeviceType} · {SystemInfo.graphicsDeviceName}";
+            infoTxt.raycastTarget = false;
         }
 
         private IEnumerator Start()
         {
-            // Let Android GLES3/URP swapchain & InputSystem settle cleanly after splash exit
+            // Let Android Vulkan/URP swapchain & InputSystem settle cleanly after splash exit
             yield return null;
             yield return null;
             yield return null;
@@ -149,9 +165,11 @@ namespace SilenceGun.UI
                 yield break;
             }
 
-            while (!op.isDone)
+            op.allowSceneActivation = false;
+
+            while (op.progress < 0.9f)
             {
-                float pct = Mathf.Clamp01(op.progress / 0.9f);
+                float pct = Mathf.Clamp01(op.progress / 0.9f) * 0.95f;
                 if (_progressFill != null)
                 {
                     var rt = _progressFill.rectTransform;
@@ -161,6 +179,19 @@ namespace SilenceGun.UI
                 {
                     _percentText.text = $"{Mathf.RoundToInt(pct * 100f)}%";
                 }
+                yield return null;
+            }
+
+            if (_statusText != null) _statusText.text = "전장 초기화 중...";
+            if (_progressFill != null) _progressFill.rectTransform.anchorMax = new Vector2(0.98f, 1f);
+            if (_percentText != null) _percentText.text = "99%";
+
+            // Give the main thread & GPU context a brief breathing window before activation
+            yield return new WaitForSecondsRealtime(0.2f);
+
+            op.allowSceneActivation = true;
+            while (!op.isDone)
+            {
                 yield return null;
             }
         }

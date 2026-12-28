@@ -19,20 +19,21 @@ namespace SilenceGun.Editor
         {
             PlayerSettings.companyName = "SilenceGunStudio";
             PlayerSettings.productName = "SILENCE GUN";
-            PlayerSettings.bundleVersion = "0.1.2";
+            PlayerSettings.bundleVersion = "0.1.3";
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.silencegunstudio.silencegun");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.Android.bundleVersionCode = 4;
 
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
             {
-                GraphicsDeviceType.OpenGLES3,
-                GraphicsDeviceType.Vulkan
+                GraphicsDeviceType.Vulkan,
+                GraphicsDeviceType.OpenGLES3
             });
+            PlayerSettings.gpuSkinning = false;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
@@ -46,7 +47,7 @@ namespace SilenceGun.Editor
             EnsureUrpMobileQualityFeatures();
             OptimizeAndroidAssetsForMemory();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SILENCE GUN] Android 1st-target settings (v0.1.2 / code 3 / IL2CPP / ARM64 / GLES3+Vulkan / ASTC / Min API 26 / Landscape / Clean Mobile URP) applied.");
+            Debug.Log("[SILENCE GUN] Android 1st-target settings (v0.1.3 / code 4 / IL2CPP / ARM64 / Vulkan+GLES3 / CpuSkinning / ASTC / Min API 26 / Landscape / Clean Mobile URP) applied.");
         }
 
         public static void EnsureUrpMobileQualityFeatures()

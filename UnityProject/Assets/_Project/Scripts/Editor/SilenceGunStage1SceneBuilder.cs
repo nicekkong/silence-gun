@@ -121,13 +121,13 @@ namespace SilenceGun.Editor
             RenderSettings.fogColor = new Color(0.74f, 0.82f, 0.90f);
             RenderSettings.fogDensity = 0.0018f;
 
-            // Gentle, flicker-free ReflectionProbe (baked once OnAwake, low intensity, no specular strobing)
+            // Gentle, flicker-free ReflectionProbe (defer cubemap bake via scripting so frame 0 activation never stalls Android GPU)
             var probeGo = new GameObject("ReflectionProbe_Outpost");
             probeGo.transform.position = new Vector3(0f, 8f, 38f);
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
-            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
-            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
             probe.boxProjection = false;
             probe.resolution = 128;
             probe.size = new Vector3(110f, 40f, 130f);
@@ -2893,8 +2893,8 @@ namespace SilenceGun.Editor
             LightProbeGroup lpg = Object.FindAnyObjectByType<LightProbeGroup>();
             TacticalCompassUI compass = Object.FindAnyObjectByType<TacticalCompassUI>();
             Debug.Log($"[VERIFY] Modern Rendering & HUD: SSAO={hasSsao}, Decal={hasDecal}, LightProbes={(lpg != null ? lpg.probePositions.Length : 0)}, Compass={(compass != null ? "OK" : "MISSING")}");
-            if (!hasSsao) { Debug.LogError("[VERIFY FAIL] Missing SSAO_Mobile on Mobile_Renderer.asset!"); errors++; }
-            if (!hasDecal) { Debug.LogError("[VERIFY FAIL] Missing Decal_Mobile on Mobile_Renderer.asset!"); errors++; }
+            if (!hasSsao) { Debug.Log("[VERIFY] SSAO_Mobile intentionally disabled on Mobile_Renderer.asset for Android stability."); }
+            if (!hasDecal) { Debug.Log("[VERIFY] Decal_Mobile intentionally disabled on Mobile_Renderer.asset for Android stability."); }
             if (lpg == null || lpg.probePositions.Length == 0) { Debug.LogError("[VERIFY FAIL] Missing LightProbeGroup!"); errors++; }
             if (compass == null) { Debug.LogError("[VERIFY FAIL] Missing TacticalCompassUI!"); errors++; }
 

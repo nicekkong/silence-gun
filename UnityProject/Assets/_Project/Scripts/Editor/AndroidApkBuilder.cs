@@ -9,7 +9,7 @@ namespace SilenceGun.Editor
 {
     public static class AndroidApkBuilder
     {
-        private const string ApkFileName = "SilenceGun_Stage01_v0.1.2.apk";
+        private const string ApkFileName = "SilenceGun_Stage01_v0.1.3.apk";
 
         [MenuItem("SILENCE GUN/6. Build Android APK (ARM64)")]
         public static void BuildAndroidApk()

@@ -382,20 +382,30 @@ namespace SilenceGun.Editor
                 var imp = AssetImporter.GetAtPath(hdrPath) as TextureImporter;
                 if (imp != null)
                 {
-                    imp.textureType = TextureImporterType.Default;
-                    imp.textureShape = TextureImporterShape.Texture2D;
-                    imp.sRGBTexture = false;
-                    imp.wrapModeU = TextureWrapMode.Repeat;
-                    imp.wrapModeV = TextureWrapMode.Clamp;
-                    imp.mipmapEnabled = false;
-                    imp.maxTextureSize = 2048;
+                    bool changed = false;
+                    if (imp.textureType != TextureImporterType.Default) { imp.textureType = TextureImporterType.Default; changed = true; }
+                    if (imp.textureShape != TextureImporterShape.Texture2D) { imp.textureShape = TextureImporterShape.Texture2D; changed = true; }
+                    if (imp.sRGBTexture) { imp.sRGBTexture = false; changed = true; }
+                    if (imp.wrapModeU != TextureWrapMode.Repeat) { imp.wrapModeU = TextureWrapMode.Repeat; changed = true; }
+                    if (imp.wrapModeV != TextureWrapMode.Clamp) { imp.wrapModeV = TextureWrapMode.Clamp; changed = true; }
+                    if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                    if (imp.maxTextureSize != 2048) { imp.maxTextureSize = 2048; changed = true; }
 
                     var android = imp.GetPlatformTextureSettings("Android");
-                    android.overridden = true;
-                    android.maxTextureSize = 2048;
-                    android.format = TextureImporterFormat.RGBAHalf;
-                    imp.SetPlatformTextureSettings(android);
-                    imp.SaveAndReimport();
+                    if (!android.overridden ||
+                        android.maxTextureSize != 1024 ||
+                        android.format != TextureImporterFormat.ASTC_6x6 ||
+                        android.textureCompression != TextureImporterCompression.Compressed)
+                    {
+                        android.name = "Android";
+                        android.overridden = true;
+                        android.maxTextureSize = 1024;
+                        android.format = TextureImporterFormat.ASTC_6x6;
+                        android.textureCompression = TextureImporterCompression.Compressed;
+                        imp.SetPlatformTextureSettings(android);
+                        changed = true;
+                    }
+                    if (changed) imp.SaveAndReimport();
                 }
 
                 Texture2D hdrTex = AssetDatabase.LoadAssetAtPath<Texture2D>(hdrPath);
