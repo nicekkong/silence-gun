@@ -103,7 +103,34 @@ namespace SilenceGun.AI
         {
             _charAnim = GetComponent<ICharacterAnimator>() ?? GetComponentInChildren<ICharacterAnimator>();
             CacheInitialTransforms();
-            ResetDummy();
+            InitializeFreshState();
+        }
+
+        private void InitializeFreshState()
+        {
+            _isAlive = true;
+            _currentHealth = maxHealth;
+            _hasHelmet = startsWithHelmet;
+            _isTagged = false;
+            DeathCause = KillCause.Bullet;
+            isAlerted = false;
+
+            if (ragdollBodies != null)
+            {
+                for (int i = 0; i < ragdollBodies.Length; i++)
+                {
+                    Rigidbody rb = ragdollBodies[i];
+                    if (rb == null) continue;
+                    rb.isKinematic = true;
+                }
+            }
+
+            if (helmetTransform != null)
+            {
+                helmetTransform.gameObject.SetActive(startsWithHelmet);
+                if (helmetRigidbody != null) helmetRigidbody.isKinematic = true;
+                if (helmetCollider != null) helmetCollider.enabled = false;
+            }
         }
 
         private void CacheInitialTransforms()
@@ -167,9 +194,12 @@ namespace SilenceGun.AI
                 {
                     Rigidbody rb = ragdollBodies[i];
                     if (rb == null) continue;
+                    if (!rb.isKinematic)
+                    {
+                        rb.linearVelocity = Vector3.zero;
+                        rb.angularVelocity = Vector3.zero;
+                    }
                     rb.isKinematic = true;
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
                     rb.transform.SetParent(_cachedRagdollStates[i].Parent, false);
                     rb.transform.localPosition = _cachedRagdollStates[i].LocalPos;
                     rb.transform.localRotation = _cachedRagdollStates[i].LocalRot;
@@ -184,9 +214,12 @@ namespace SilenceGun.AI
                 helmetTransform.localRotation = _cachedHelmetState.LocalRot;
                 if (helmetRigidbody != null)
                 {
+                    if (!helmetRigidbody.isKinematic)
+                    {
+                        helmetRigidbody.linearVelocity = Vector3.zero;
+                        helmetRigidbody.angularVelocity = Vector3.zero;
+                    }
                     helmetRigidbody.isKinematic = true;
-                    helmetRigidbody.linearVelocity = Vector3.zero;
-                    helmetRigidbody.angularVelocity = Vector3.zero;
                 }
                 if (helmetCollider != null) helmetCollider.enabled = false;
             }

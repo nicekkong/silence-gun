@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -51,7 +52,12 @@ namespace SilenceGun.Core
             _uiSource.spatialBlend = 0f;
             _uiSource.volume = 0.62f;
 
-            BuildProceduralClips();
+            BuildEssentialClips();
+        }
+
+        private void Start()
+        {
+            StartCoroutine(BuildRemainingClipsGradually());
         }
 
         private void OnEnable()
@@ -117,36 +123,85 @@ namespace SilenceGun.Core
             if (id == "shot_heavy" && overrideShotHeavy != null) return overrideShotHeavy;
             if (id == "bolt_cycle" && overrideBoltCycle != null) return overrideBoltCycle;
             if (id == "explosion" && overrideExplosion != null) return overrideExplosion;
-            return _clips.TryGetValue(id, out AudioClip c) ? c : null;
+            return EnsureClip(id);
         }
 
-        private void BuildProceduralClips()
+        private static readonly string[] DeferredClipIds =
         {
-            // 44.1 kHz 4-Layer Ballistic Synthesis + Normandy Outdoor Valley Reverb Tail
-            _clips["shot_quiet"] = CreateRealisticRifleShot("shot_quiet", dur: 0.72f, punch: 0.72f, baseFreq: 112f, crackLevel: 0.22f, tailGain: 0.30f, seed: 1943);
-            _clips["shot_heavy"] = CreateRealisticRifleShot("shot_heavy", dur: 1.32f, punch: 0.98f, baseFreq: 78f, crackLevel: 0.68f, tailGain: 0.56f, seed: 1944);
-            _clips["bolt_cycle"] = CreateBoltCycle();
-            _clips["helmet_ping"] = CreateHelmetPing();
-            _clips["hit_confirm"] = CreateHitConfirm();
-            _clips["explosion"] = CreateExplosion();
-            _clips["spark_zap"] = CreateSparkZap();
-            _clips["cargo_crash"] = CreateCargoCrash();
-            _clips["stamp_slam"] = CreateStampSlam();
-            _clips["typewriter"] = CreateTypewriter();
-            _clips["footstep"] = CreateFootstep();
-            _clips["alert_sting"] = CreateAlertSting();
-            _clips["enemy_shot"] = CreateRealisticRifleShot("enemy_shot", dur: 0.78f, punch: 0.78f, baseFreq: 98f, crackLevel: 0.62f, tailGain: 0.36f, seed: 1945);
-            _clips["dry_fire"] = CreateDryFire();
-            _clips["reload_mag"] = CreateReloadMag();
-            _clips["stone_clink"] = CreateStoneClink();
-            _clips["tag_ping"] = CreateTagPing();
-            _clips["bomber_mask"] = CreateBomberMask();
-            _clips["bandage_heal"] = CreateBandageHeal();
-            _clips["ammo_pickup"] = CreateAmmoPickup();
-            _clips["hit_flesh"] = CreateHitFlesh();
-            _clips["enemy_pain"] = CreateEnemyPain();
-            _clips["enemy_death"] = CreateEnemyDeath();
-            _clips["rifle_drop"] = CreateRifleDrop();
+            "shot_quiet",
+            "shot_heavy",
+            "bolt_cycle",
+            "helmet_ping",
+            "explosion",
+            "spark_zap",
+            "cargo_crash",
+            "alert_sting",
+            "enemy_shot",
+            "dry_fire",
+            "reload_mag",
+            "stone_clink",
+            "tag_ping",
+            "bomber_mask",
+            "bandage_heal",
+            "ammo_pickup",
+            "hit_flesh",
+            "enemy_pain",
+            "enemy_death",
+            "rifle_drop"
+        };
+
+        private void BuildEssentialClips()
+        {
+            EnsureClip("typewriter");
+            EnsureClip("stamp_slam");
+            EnsureClip("footstep");
+            EnsureClip("hit_confirm");
+        }
+
+        private IEnumerator BuildRemainingClipsGradually()
+        {
+            for (int i = 0; i < DeferredClipIds.Length; i++)
+            {
+                EnsureClip(DeferredClipIds[i]);
+                if (i % 2 == 1) yield return null;
+            }
+        }
+
+        private AudioClip EnsureClip(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            if (_clips.TryGetValue(id, out AudioClip existing) && existing != null) return existing;
+
+            AudioClip created = null;
+            switch (id)
+            {
+                case "shot_quiet": created = CreateRealisticRifleShot("shot_quiet", dur: 0.72f, punch: 0.72f, baseFreq: 112f, crackLevel: 0.22f, tailGain: 0.30f, seed: 1943); break;
+                case "shot_heavy": created = CreateRealisticRifleShot("shot_heavy", dur: 1.32f, punch: 0.98f, baseFreq: 78f, crackLevel: 0.68f, tailGain: 0.56f, seed: 1944); break;
+                case "bolt_cycle": created = CreateBoltCycle(); break;
+                case "helmet_ping": created = CreateHelmetPing(); break;
+                case "hit_confirm": created = CreateHitConfirm(); break;
+                case "explosion": created = CreateExplosion(); break;
+                case "spark_zap": created = CreateSparkZap(); break;
+                case "cargo_crash": created = CreateCargoCrash(); break;
+                case "stamp_slam": created = CreateStampSlam(); break;
+                case "typewriter": created = CreateTypewriter(); break;
+                case "footstep": created = CreateFootstep(); break;
+                case "alert_sting": created = CreateAlertSting(); break;
+                case "enemy_shot": created = CreateRealisticRifleShot("enemy_shot", dur: 0.78f, punch: 0.78f, baseFreq: 98f, crackLevel: 0.62f, tailGain: 0.36f, seed: 1945); break;
+                case "dry_fire": created = CreateDryFire(); break;
+                case "reload_mag": created = CreateReloadMag(); break;
+                case "stone_clink": created = CreateStoneClink(); break;
+                case "tag_ping": created = CreateTagPing(); break;
+                case "bomber_mask": created = CreateBomberMask(); break;
+                case "bandage_heal": created = CreateBandageHeal(); break;
+                case "ammo_pickup": created = CreateAmmoPickup(); break;
+                case "hit_flesh": created = CreateHitFlesh(); break;
+                case "enemy_pain": created = CreateEnemyPain(); break;
+                case "enemy_death": created = CreateEnemyDeath(); break;
+                case "rifle_drop": created = CreateRifleDrop(); break;
+            }
+            if (created != null) _clips[id] = created;
+            return created;
         }
 
         private static AudioClip CreateRealisticRifleShot(

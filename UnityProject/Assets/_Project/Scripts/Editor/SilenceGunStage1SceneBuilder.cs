@@ -44,6 +44,7 @@ namespace SilenceGun.Editor
             EnsureDirectory(BriefingsDir);
             EnsureDirectory(SettingsDir);
             EnsureDirectory("Assets/_Project/Scenes");
+            BootSceneBuilder.BuildBootScene();
 
             // 1. Generate Seamless PBR Textures/Materials, Sculpted WW2 Meshes & 9-Slice Tactical UI Sprites
             ProceduralPBRTextureFactory.GenerateAllMaterials();
@@ -452,6 +453,7 @@ namespace SilenceGun.Editor
             EditorSceneManager.SaveScene(scene, Stage1ScenePath);
             EditorBuildSettings.scenes = new[]
             {
+                new EditorBuildSettingsScene(BootSceneBuilder.BootScenePath, true),
                 new EditorBuildSettingsScene(Stage1ScenePath, true),
                 new EditorBuildSettingsScene(Phase1ScenePath, true)
             };

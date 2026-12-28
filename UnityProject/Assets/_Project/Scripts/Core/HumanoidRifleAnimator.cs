@@ -361,6 +361,7 @@ namespace SilenceGun.Core
                 DieWithZone(HitZone.Torso, transform.position + Vector3.up * 1.2f, impactDirection * 22f);
                 return;
             }
+            if (_isAlive) return;
             if (_deathRoutine != null) { StopCoroutine(_deathRoutine); _deathRoutine = null; }
             _isAlive = true;
             _flinchTimer = 0f;
@@ -370,8 +371,10 @@ namespace SilenceGun.Core
             {
                 animator.enabled = true;
                 animator.SetBool(HashDead, false);
-                animator.Rebind();
-                animator.Update(0f);
+                if (animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
+                {
+                    animator.Play("Locomotion", 0, 0f);
+                }
             }
         }
 
@@ -599,26 +602,6 @@ namespace SilenceGun.Core
             {
                 animator.SetLookAtWeight(0f);
             }
-        }
-    }
-
-    /// <summary>
-    /// Attached directly to the child Animator GameObject so Unity invokes OnAnimatorIK
-    /// and forwards it to the parent HumanoidRifleAnimator controller.
-    /// </summary>
-    public class AnimatorIkRelay : MonoBehaviour
-    {
-        [SerializeField] private HumanoidRifleAnimator target;
-
-        public void Bind(HumanoidRifleAnimator owner)
-        {
-            target = owner;
-        }
-
-        private void OnAnimatorIK(int layerIndex)
-        {
-            if (target != null)
-                target.HandleAnimatorIK(layerIndex);
         }
     }
 }
