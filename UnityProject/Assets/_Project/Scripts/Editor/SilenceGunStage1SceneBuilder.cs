@@ -2382,6 +2382,14 @@ namespace SilenceGun.Editor
                 return null;
             }
 
+            if (slug == "grass_medium_01" || slug == "fern_02")
+            {
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    renderers[i].shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+
             if (overrideMat != null)
             {
                 for (int i = 0; i < renderers.Length; i++)
