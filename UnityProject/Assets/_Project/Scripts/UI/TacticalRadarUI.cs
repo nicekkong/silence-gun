@@ -31,6 +31,8 @@ namespace SilenceGun.UI
 
         private readonly List<EnemyBlip> _blips = new List<EnemyBlip>(12);
         private readonly List<NoiseRing> _noiseRings = new List<NoiseRing>(8);
+        private readonly List<Image> _routeDots = new List<Image>(10);
+        private readonly List<Vector3> _routeCache = new List<Vector3>(16);
 
         private sealed class EnemyBlip
         {
@@ -89,6 +91,18 @@ namespace SilenceGun.UI
             _objDiamondImg = _objDiamond.gameObject.AddComponent<Image>();
             _objDiamondImg.color = new Color(1f, 0.28f, 0.22f, 0.95f);
             _objDiamondImg.raycastTarget = false;
+
+            // Route breadcrumb dots (behind player arrow)
+            for (int i = 0; i < 10; i++)
+            {
+                var dRt = MakeChild($"RouteDot_{i}", _root, new Vector2(6f, 6f));
+                var dImg = dRt.gameObject.AddComponent<Image>();
+                dImg.sprite = _dotSprite;
+                dImg.color = new Color(0.98f, 0.82f, 0.24f, 0.82f);
+                dImg.raycastTarget = false;
+                dRt.gameObject.SetActive(false);
+                _routeDots.Add(dImg);
+            }
 
             // Center player heading arrow
             var pRt = MakeChild("RadarPlayer", _root, new Vector2(16f, 18f));
@@ -206,6 +220,49 @@ namespace SilenceGun.UI
                     : _player.CurrentStance == PlayerStance.Crouching
                         ? new Color(0.98f, 0.88f, 0.34f, 0.98f)
                         : new Color(0.96f, 0.96f, 0.92f, 0.95f);
+            }
+
+            // Route breadcrumb dots matching active 3D TacticalRouteGuide
+            TacticalRouteGuide guide = TacticalRouteGuide.Instance;
+            if (guide != null && guide.IsRouteEnabled)
+            {
+                guide.GetRemainingWaypoints(_routeCache);
+            }
+            else
+            {
+                _routeCache.Clear();
+            }
+
+            Color routeCol = (guide != null && guide.IsExtractionPhase)
+                ? new Color(0.24f, 0.96f, 0.48f, 0.88f)
+                : new Color(0.98f, 0.82f, 0.24f, 0.86f);
+
+            int dotUsed = 0;
+            if (_routeCache.Count >= 2)
+            {
+                float pxScale = radarPixelRadius / radarRangeMeters;
+                for (int s = 0; s < _routeCache.Count - 1 && dotUsed < _routeDots.Count; s++)
+                {
+                    Vector3 a = _routeCache[s];
+                    Vector3 b = _routeCache[s + 1];
+                    float segDist = Vector3.Distance(a, b);
+                    int steps = Mathf.Max(1, Mathf.CeilToInt(segDist / 5.5f));
+                    for (int k = 1; k <= steps && dotUsed < _routeDots.Count; k++)
+                    {
+                        Vector3 wp = Vector3.Lerp(a, b, k / (float)steps);
+                        Vector3 rel = wp - pPos; rel.y = 0f;
+                        if (rel.magnitude > radarRangeMeters - 2f) continue;
+                        Vector3 local = invYaw * rel;
+                        Image dImg = _routeDots[dotUsed++];
+                        dImg.rectTransform.anchoredPosition = new Vector2(local.x * pxScale, local.z * pxScale);
+                        dImg.color = routeCol;
+                        dImg.gameObject.SetActive(true);
+                    }
+                }
+            }
+            for (int i = dotUsed; i < _routeDots.Count; i++)
+            {
+                _routeDots[i].gameObject.SetActive(false);
             }
 
             // Enemies + Vision Cones

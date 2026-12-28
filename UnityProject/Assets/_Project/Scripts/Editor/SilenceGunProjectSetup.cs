@@ -1,4 +1,6 @@
+using System.IO;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,13 +21,13 @@ namespace SilenceGun.Editor
         {
             PlayerSettings.companyName = "SilenceGunStudio";
             PlayerSettings.productName = "SILENCE GUN";
-            PlayerSettings.bundleVersion = "0.1.6";
+            PlayerSettings.bundleVersion = "0.1.7";
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.silencegunstudio.silencegun");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.bundleVersionCode = 7;
+            PlayerSettings.Android.bundleVersionCode = 8;
 
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
@@ -46,8 +48,144 @@ namespace SilenceGun.Editor
             EnsureLayers();
             EnsureUrpMobileQualityFeatures();
             OptimizeAndroidAssetsForMemory();
+            ConfigureAndroidAppIcons();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SILENCE GUN] Android 1st-target settings (v0.1.6 / code 7 / IL2CPP / ARM64 / Vulkan+GLES3 / CpuSkinning / ASTC / Min API 26 / Landscape / Clean Mobile URP) applied.");
+            Debug.Log("[SILENCE GUN] Android 1st-target settings (v0.1.7 / code 8 / IL2CPP / ARM64 / Vulkan+GLES3 / CpuSkinning / ASTC / Min API 26 / Landscape / Custom Icon / Clean Mobile URP) applied.");
+        }
+
+        public static void ConfigureAndroidAppIcons()
+        {
+            const string srcPath = "Assets/_Project/Art/UI/AppIcon_SilenceGun.png";
+            const string bgPath = "Assets/_Project/Art/UI/AppIcon_SilenceGun_AdaptiveBG.png";
+            const string fgPath = "Assets/_Project/Art/UI/AppIcon_SilenceGun_AdaptiveFG.png";
+
+            if (!File.Exists(srcPath))
+            {
+                Debug.LogWarning($"[SILENCE GUN] App icon source not found at {srcPath}");
+                return;
+            }
+
+            AssetDatabase.ImportAsset(srcPath);
+            ConfigureUncompressedIconImporter(srcPath, readable: true, alphaTransparent: false);
+            Texture2D srcTex = AssetDatabase.LoadAssetAtPath<Texture2D>(srcPath);
+            if (srcTex == null) return;
+
+            // Generate Android Adaptive Icon background & safe-zone foreground layers when missing or outdated
+            bool needGen = !File.Exists(bgPath) || !File.Exists(fgPath) ||
+                           File.GetLastWriteTimeUtc(srcPath) > File.GetLastWriteTimeUtc(fgPath);
+            if (needGen)
+            {
+                const int size = 1024;
+                var bgTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                var fgTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+
+                // Sample rich dark olive camouflage corners for seamless full-bleed background
+                Color c0 = srcTex.GetPixel(24, 24);
+                Color c1 = srcTex.GetPixel(size - 25, 24);
+                Color c2 = srcTex.GetPixel(24, size - 25);
+                Color c3 = srcTex.GetPixel(size - 25, size - 25);
+                Color avgBg = (c0 + c1 + c2 + c3) * 0.25f;
+                avgBg.a = 1f;
+
+                var bgPixels = new Color32[size * size];
+                var fgPixels = new Color32[size * size];
+                Color32 clear = new Color32(0, 0, 0, 0);
+
+                // Scale scope bezel to 0.72 so 100% of brass rim sits inside Android Adaptive 66% safe zone
+                const float fgScale = 0.72f;
+                const float invScale = 1f / fgScale;
+
+                for (int y = 0; y < size; y++)
+                {
+                    float v = (y + 0.5f) / size;
+                    float dy = v - 0.5f;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = (x + 0.5f) / size;
+                        float dx = u - 0.5f;
+                        int idx = y * size + x;
+
+                        // Seamless soft olive camo background gradient matching outer icon corners
+                        float radial = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) * 1.35f);
+                        Color corner = Color.Lerp(Color.Lerp(c0, c1, u), Color.Lerp(c2, c3, u), v);
+                        Color bCol = Color.Lerp(avgBg * 1.15f, corner * 0.90f, radial);
+                        bCol.a = 1f;
+                        bgPixels[idx] = bCol;
+
+                        // Centered scaled foreground with soft circular mask outside brass scope rim
+                        float su = dx * invScale + 0.5f;
+                        float sv = dy * invScale + 0.5f;
+                        if (su < 0f || su > 1f || sv < 0f || sv > 1f)
+                        {
+                            fgPixels[idx] = clear;
+                            continue;
+                        }
+                        float sr = Mathf.Sqrt((su - 0.5f) * (su - 0.5f) + (sv - 0.5f) * (sv - 0.5f));
+                        if (sr >= 0.475f)
+                        {
+                            fgPixels[idx] = clear;
+                            continue;
+                        }
+                        float alpha = sr <= 0.445f ? 1f : 1f - Mathf.SmoothStep(0.445f, 0.475f, sr);
+                        Color fCol = srcTex.GetPixelBilinear(su, sv);
+                        fCol.a = alpha;
+                        fgPixels[idx] = fCol;
+                    }
+                }
+
+                bgTex.SetPixels32(bgPixels);
+                bgTex.Apply();
+                File.WriteAllBytes(bgPath, bgTex.EncodeToPNG());
+                Object.DestroyImmediate(bgTex);
+
+                fgTex.SetPixels32(fgPixels);
+                fgTex.Apply();
+                File.WriteAllBytes(fgPath, fgTex.EncodeToPNG());
+                Object.DestroyImmediate(fgTex);
+            }
+
+            AssetDatabase.ImportAsset(bgPath);
+            AssetDatabase.ImportAsset(fgPath);
+            ConfigureUncompressedIconImporter(bgPath, readable: false, alphaTransparent: false);
+            ConfigureUncompressedIconImporter(fgPath, readable: false, alphaTransparent: true);
+
+            Texture2D legacyIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(srcPath);
+            Texture2D bgIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(bgPath);
+            Texture2D fgIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(fgPath);
+
+            // Default fallback icon
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { legacyIcon }, IconKind.Any);
+
+            // Android Adaptive Icons ([0] = background, [1] = foreground; Unity 6.7 replaces Round/Legacy with Adaptive)
+            PlatformIcon[] adaptiveIcons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive);
+            if (adaptiveIcons != null && adaptiveIcons.Length > 0 && bgIcon != null && fgIcon != null)
+            {
+                for (int i = 0; i < adaptiveIcons.Length; i++)
+                {
+                    if (adaptiveIcons[i].maxLayerCount == 3)
+                        adaptiveIcons[i].SetTextures(bgIcon, fgIcon, null);
+                    else
+                        adaptiveIcons[i].SetTextures(bgIcon, fgIcon);
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive, adaptiveIcons);
+            }
+
+            Debug.Log("[SILENCE GUN] Custom WW2 sniper app icons configured (Default + Android Adaptive BG/FG).");
+        }
+
+        private static void ConfigureUncompressedIconImporter(string assetPath, bool readable, bool alphaTransparent)
+        {
+            var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (imp == null) return;
+            bool changed = false;
+            if (imp.textureType != TextureImporterType.Default) { imp.textureType = TextureImporterType.Default; changed = true; }
+            if (imp.isReadable != readable) { imp.isReadable = readable; changed = true; }
+            if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+            if (imp.npotScale != TextureImporterNPOTScale.None) { imp.npotScale = TextureImporterNPOTScale.None; changed = true; }
+            if (imp.maxTextureSize != 1024) { imp.maxTextureSize = 1024; changed = true; }
+            if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+            if (alphaTransparent && !imp.alphaIsTransparency) { imp.alphaIsTransparency = true; changed = true; }
+            if (changed) imp.SaveAndReimport();
         }
 
         public static void EnsureUrpMobileQualityFeatures()

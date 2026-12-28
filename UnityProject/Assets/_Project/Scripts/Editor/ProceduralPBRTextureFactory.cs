@@ -105,12 +105,52 @@ namespace SilenceGun.Editor
             // Mobile-optimized Normandy Conifer Tree Materials (Poly Haven CC0 bark + alpha-cutout boughs)
             BuildNormandyTreeMaterials();
 
-            // Guarantee URP Particles/Unlit, Unlit, and Lit shaders are included in Android APK via Resources assets
+            // Guarantee URP Particles/Unlit, Unlit, Lit, and RouteGuide shaders are included in Android APK via Resources assets
             BuildImpactParticleResourceMaterial();
             BuildFallbackResourceMaterial("Mat_UnlitFallback", "Universal Render Pipeline/Unlit", "Sprites/Default");
             BuildFallbackResourceMaterial("Mat_LitFallback", "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit");
+            BuildRouteGuideResourceMaterial();
 
             AssetDatabase.SaveAssets();
+        }
+
+        public static void BuildRouteGuideResourceMaterial()
+        {
+            const string resDir = "Assets/_Project/Resources";
+            EnsureDir(resDir);
+            const string matPath = resDir + "/Mat_RouteGuide.mat";
+            const string texPath = "Assets/_Project/Art/UI/UI_RouteChevron.png";
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) return;
+
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            mat.shader = shader;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+            if (mat.HasProperty("_Surface"))
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                mat.SetInt("_ZWrite", 0);
+                mat.SetFloat("_Cull", 0f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3000;
+            }
+            Texture2D chevTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (chevTex != null)
+            {
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", chevTex);
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", chevTex);
+            }
+            EditorUtility.SetDirty(mat);
         }
 
         private static void BuildFallbackResourceMaterial(string assetName, string primaryShaderName, string fallbackShaderName)

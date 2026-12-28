@@ -39,6 +39,7 @@ namespace SilenceGun.Editor
             ImportExistingSprite($"{UIDir}/UI_Recon_Barrel.png", 512);
 
             CreateSecretStamp("UI_SecretStamp.png", 384, 128);
+            CreateRouteChevronTexture("UI_RouteChevron.png", 256);
 
             AssetDatabase.SaveAssets();
         }
@@ -415,6 +416,66 @@ namespace SilenceGun.Editor
             }
             tex.Apply();
             SaveAndConfigure(tex, file, new Vector4(28, 28, 28, 28));
+        }
+
+        private static void CreateRouteChevronTexture(string file, int size)
+        {
+            var tex = ClearTex(size, size);
+            var pixels = new Color32[size * size];
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = (y + 0.5f) / size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size;
+                    float ax = Mathf.Abs(u - 0.5f) * 2f; // 0 at center, 1 at side
+
+                    // Soft edge fade near left/right borders
+                    float sideFade = Mathf.Clamp01((0.92f - ax) / 0.14f);
+
+                    // Two stacked forward-pointing (+V) chevrons
+                    float peak1 = 0.42f;
+                    float peak2 = 0.90f;
+                    float d1 = Mathf.Abs(v - (peak1 - ax * 0.30f));
+                    float d2 = Mathf.Abs(v - (peak2 - ax * 0.30f));
+                    float d = Mathf.Min(d1, d2);
+
+                    float core = 1f - Mathf.SmoothStep(0.032f, 0.068f, d);
+                    float glow = (1f - Mathf.SmoothStep(0.055f, 0.155f, d)) * 0.42f;
+                    float alpha = Mathf.Clamp01((core + glow) * sideFade);
+
+                    // Subtle thin dashed edge rails for path readability
+                    float rail = 1f - Mathf.SmoothStep(0.015f, 0.045f, Mathf.Abs(ax - 0.80f));
+                    alpha = Mathf.Max(alpha, rail * 0.28f);
+
+                    Color col = Color.Lerp(new Color(1f, 0.96f, 0.82f, alpha), new Color(1f, 1f, 1f, alpha), core);
+                    pixels[y * size + x] = col;
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+
+            string path = $"{UIDir}/{file}";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(path);
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp != null)
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.wrapMode = TextureWrapMode.Repeat;
+                imp.alphaIsTransparency = true;
+                imp.mipmapEnabled = true;
+                var android = imp.GetPlatformTextureSettings("Android");
+                android.overridden = true;
+                android.maxTextureSize = 256;
+                android.format = TextureImporterFormat.ASTC_4x4;
+                imp.SetPlatformTextureSettings(android);
+                imp.SaveAndReimport();
+            }
         }
 
         private static Texture2D ClearTex(int s) => ClearTex(s, s);

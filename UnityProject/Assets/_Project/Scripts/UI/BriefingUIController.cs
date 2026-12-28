@@ -34,6 +34,7 @@ namespace SilenceGun.UI
         private Button[] _insertionButtons;
         private Coroutine _typewriterRoutine;
         private bool _builtMapWidgets;
+        private RectTransform _routeOverlayRoot;
 
         public void WireReferences(
             BriefingDirector dir,
@@ -138,6 +139,68 @@ namespace SilenceGun.UI
         {
             if (mapContainer == null || data.hotspots == null) return;
             Font font = UIFontHelper.GetDefaultFont();
+
+            // Route overlay container kept behind clickable pins so taps always register
+            var routeGo = new GameObject("RouteOverlayRoot", typeof(RectTransform));
+            _routeOverlayRoot = routeGo.GetComponent<RectTransform>();
+            _routeOverlayRoot.SetParent(mapContainer, false);
+            _routeOverlayRoot.anchorMin = Vector2.zero;
+            _routeOverlayRoot.anchorMax = Vector2.one;
+            _routeOverlayRoot.offsetMin = Vector2.zero;
+            _routeOverlayRoot.offsetMax = Vector2.zero;
+            _routeOverlayRoot.SetAsFirstSibling();
+
+            // Extraction zone non-blocking marker badge
+            var extGo = new GameObject("Pin_Extraction", typeof(RectTransform), typeof(Image));
+            var extRt = extGo.GetComponent<RectTransform>();
+            extRt.SetParent(mapContainer, false);
+            extRt.anchorMin = new Vector2(0.12f, 0.14f);
+            extRt.anchorMax = new Vector2(0.12f, 0.14f);
+            extRt.anchoredPosition = Vector2.zero;
+            extRt.sizeDelta = new Vector2(106f, 34f);
+            var extImg = extGo.GetComponent<Image>();
+            extImg.color = new Color(0.14f, 0.62f, 0.30f, 0.94f);
+            extImg.raycastTarget = false;
+            var extLbl = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var extLblRt = extLbl.GetComponent<RectTransform>();
+            extLblRt.SetParent(extRt, false);
+            extLblRt.anchorMin = Vector2.zero;
+            extLblRt.anchorMax = Vector2.one;
+            extLblRt.offsetMin = Vector2.zero;
+            extLblRt.offsetMax = Vector2.zero;
+            var extTxt = extLbl.GetComponent<Text>();
+            extTxt.font = font;
+            extTxt.text = "탈출 지점";
+            extTxt.fontSize = 15;
+            extTxt.alignment = TextAnchor.MiddleCenter;
+            extTxt.color = Color.white;
+            extTxt.raycastTarget = false;
+
+            // Subtle bottom-center route legend pill
+            var legGo = new GameObject("RouteLegendPill", typeof(RectTransform), typeof(Image));
+            var legRt = legGo.GetComponent<RectTransform>();
+            legRt.SetParent(mapContainer, false);
+            legRt.anchorMin = new Vector2(0.5f, 0.04f);
+            legRt.anchorMax = new Vector2(0.5f, 0.04f);
+            legRt.anchoredPosition = Vector2.zero;
+            legRt.sizeDelta = new Vector2(360f, 28f);
+            var legImg = legGo.GetComponent<Image>();
+            legImg.color = new Color(0.05f, 0.07f, 0.06f, 0.84f);
+            legImg.raycastTarget = false;
+            var legTxtGo = new GameObject("LegendText", typeof(RectTransform), typeof(Text));
+            var legTxtRt = legTxtGo.GetComponent<RectTransform>();
+            legTxtRt.SetParent(legRt, false);
+            legTxtRt.anchorMin = Vector2.zero;
+            legTxtRt.anchorMax = Vector2.one;
+            legTxtRt.offsetMin = Vector2.zero;
+            legTxtRt.offsetMax = Vector2.zero;
+            var legTxt = legTxtGo.GetComponent<Text>();
+            legTxt.font = font;
+            legTxt.text = "▸ 노랑: 침투 경로   ▸ 초록: 탈출 경로";
+            legTxt.fontSize = 15;
+            legTxt.alignment = TextAnchor.MiddleCenter;
+            legTxt.color = new Color(0.95f, 0.92f, 0.72f, 0.96f);
+            legTxt.raycastTarget = false;
 
             for (int i = 0; i < data.hotspots.Length; i++)
             {
@@ -247,7 +310,7 @@ namespace SilenceGun.UI
             _selectedSpawnAnchor = ip.spawnAnchorName;
             if (selectedInsertionNoteText != null) selectedInsertionNoteText.text = $"침투 거점: {ip.label}\n{ip.tacticalNote}";
 
-            if (_insertionButtons != null)
+                if (_insertionButtons != null)
             {
                 for (int i = 0; i < _insertionButtons.Length; i++)
                 {
@@ -260,6 +323,100 @@ namespace SilenceGun.UI
                             : new Color(0.18f, 0.20f, 0.20f, 0.85f);
                     }
                 }
+            }
+
+            RebuildBriefingRouteOverlay(index);
+        }
+
+        private void RebuildBriefingRouteOverlay(int insertionIndex)
+        {
+            if (_routeOverlayRoot == null || mapContainer == null) return;
+
+            for (int i = _routeOverlayRoot.childCount - 1; i >= 0; i--)
+            {
+                Destroy(_routeOverlayRoot.GetChild(i).gameObject);
+            }
+
+            Vector2 size = mapContainer.rect.size;
+            if (size.x < 10f || size.y < 10f) size = new Vector2(680f, 420f);
+
+            Vector2[] infilPts = insertionIndex == 0
+                ? new[]
+                {
+                    new Vector2(0.18f, 0.18f),
+                    new Vector2(0.22f, 0.34f),
+                    new Vector2(0.25f, 0.50f),
+                    new Vector2(0.32f, 0.66f),
+                    new Vector2(0.50f, 0.80f)
+                }
+                : new[]
+                {
+                    new Vector2(0.82f, 0.18f),
+                    new Vector2(0.76f, 0.36f),
+                    new Vector2(0.74f, 0.54f),
+                    new Vector2(0.68f, 0.70f),
+                    new Vector2(0.50f, 0.80f)
+                };
+
+            Vector2[] extractPts =
+            {
+                new Vector2(0.32f, 0.66f),
+                new Vector2(0.20f, 0.38f),
+                new Vector2(0.12f, 0.14f)
+            };
+
+            DrawDashedRoute(infilPts, size, new Color(0.98f, 0.82f, 0.24f, 0.92f));
+            DrawDashedRoute(extractPts, size, new Color(0.26f, 0.94f, 0.48f, 0.88f));
+        }
+
+        private void DrawDashedRoute(Vector2[] normPts, Vector2 mapSize, Color col)
+        {
+            Font font = UIFontHelper.GetDefaultFont();
+            for (int i = 0; i < normPts.Length - 1; i++)
+            {
+                Vector2 a = new Vector2((normPts[i].x - 0.5f) * mapSize.x, (normPts[i].y - 0.5f) * mapSize.y);
+                Vector2 b = new Vector2((normPts[i + 1].x - 0.5f) * mapSize.x, (normPts[i + 1].y - 0.5f) * mapSize.y);
+                Vector2 diff = b - a;
+                float len = diff.magnitude;
+                if (len < 2f) continue;
+
+                float angle = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
+                const float step = 22f;
+                int dashes = Mathf.Max(1, Mathf.FloorToInt(len / step));
+                for (int d = 0; d < dashes; d++)
+                {
+                    float t = (d + 0.5f) / dashes;
+                    Vector2 p = Vector2.Lerp(a, b, t);
+                    var segGo = new GameObject("RouteDash", typeof(RectTransform), typeof(Image));
+                    var rt = segGo.GetComponent<RectTransform>();
+                    rt.SetParent(_routeOverlayRoot, false);
+                    rt.anchorMin = new Vector2(0.5f, 0.5f);
+                    rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    rt.anchoredPosition = p;
+                    rt.sizeDelta = new Vector2(12f, 4.5f);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, angle);
+                    var img = segGo.GetComponent<Image>();
+                    img.color = col;
+                    img.raycastTarget = false;
+                }
+
+                // Mid-segment directional chevron arrow
+                Vector2 mid = (a + b) * 0.5f;
+                var chevGo = new GameObject("RouteChevron", typeof(RectTransform), typeof(Text));
+                var crt = chevGo.GetComponent<RectTransform>();
+                crt.SetParent(_routeOverlayRoot, false);
+                crt.anchorMin = new Vector2(0.5f, 0.5f);
+                crt.anchorMax = new Vector2(0.5f, 0.5f);
+                crt.anchoredPosition = mid;
+                crt.sizeDelta = new Vector2(26f, 26f);
+                crt.localRotation = Quaternion.Euler(0f, 0f, angle);
+                var ctxt = chevGo.GetComponent<Text>();
+                ctxt.font = font;
+                ctxt.text = "▸";
+                ctxt.fontSize = 24;
+                ctxt.alignment = TextAnchor.MiddleCenter;
+                ctxt.color = col;
+                ctxt.raycastTarget = false;
             }
         }
 

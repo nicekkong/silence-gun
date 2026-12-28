@@ -25,6 +25,9 @@ namespace SilenceGun.UI
         [SerializeField] private Button scopeToggleButton;
         [SerializeField] private Button switchWeaponButton;
         [SerializeField] private Button resetDummiesButton;
+        [SerializeField] private Button routeToggleButton;
+        [SerializeField] private Text routeToggleText;
+        [SerializeField] private Image routeToggleImage;
 
         [Header("Scope Widgets")]
         [SerializeField] private Image scopeMaskImage;
@@ -231,6 +234,13 @@ namespace SilenceGun.UI
             zoomOutButton = zoomOutBtn;
         }
 
+        public void WireRouteToggle(Button btn, Text label, Image bg)
+        {
+            routeToggleButton = btn;
+            routeToggleText = label;
+            routeToggleImage = bg;
+        }
+
         private void Update()
         {
             if (_zoomHoldDir == 0) return;
@@ -277,6 +287,12 @@ namespace SilenceGun.UI
             if (bandageButton != null) bandageButton.onClick.AddListener(() => inputBridge?.UseBandage());
             if (camPresetButton != null) camPresetButton.onClick.AddListener(() => inputBridge?.ToggleCameraDistance());
             if (shoulderButton != null) shoulderButton.onClick.AddListener(() => inputBridge?.FlipShoulder());
+            if (routeToggleButton != null) routeToggleButton.onClick.AddListener(() =>
+            {
+                bool on = TacticalRouteGuide.Instance != null && TacticalRouteGuide.Instance.ToggleRoute();
+                if (routeToggleText != null) routeToggleText.text = on ? "▸ 경로 ON" : "▸ 경로 OFF";
+                if (routeToggleImage != null) routeToggleImage.color = on ? new Color(0.28f, 0.30f, 0.14f, 0.92f) : new Color(0.16f, 0.18f, 0.18f, 0.78f);
+            });
             if (reloadBarRoot != null) reloadBarRoot.SetActive(false);
             if (maskBannerRoot != null) maskBannerRoot.SetActive(false);
             if (scopeMaskBadgeRoot != null) scopeMaskBadgeRoot.SetActive(false);

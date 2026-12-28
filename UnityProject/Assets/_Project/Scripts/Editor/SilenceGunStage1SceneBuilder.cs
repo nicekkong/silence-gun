@@ -47,9 +47,10 @@ namespace SilenceGun.Editor
             BootSceneBuilder.BuildBootScene();
 
             // 1. Generate Seamless PBR Textures/Materials, Sculpted WW2 Meshes & 9-Slice Tactical UI Sprites
+            // Generate UI sprites BEFORE materials so UI_RouteChevron.png exists when Mat_RouteGuide.mat binds it
+            TacticalUISpriteFactory.GenerateAllSprites();
             ProceduralPBRTextureFactory.GenerateAllMaterials();
             WW2EquipmentMeshFactory.GenerateAllMeshes();
-            TacticalUISpriteFactory.GenerateAllSprites();
             AssetDatabase.Refresh();
 
             Material groundMat = LoadMat("Mat_Ground");
@@ -446,6 +447,9 @@ namespace SilenceGun.Editor
             var esGo = new GameObject("EventSystem");
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
+
+            // In-world 3D Sniper Tactical Route Guide (amber-gold infiltration -> emerald extraction)
+            new GameObject("[TacticalRouteGuide]").AddComponent<TacticalRouteGuide>();
 
             // 8. Play Store Top-Tier Tactical Military UI
             BuildAAATacticalUI(inputBridge, briefingDirector);
@@ -1024,6 +1028,11 @@ namespace SilenceGun.Editor
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-312f, 258f), 124f, new Color(0.76f, 0.18f, 0.14f, 0.96f));
             Text assassinateTxt = assassinateBtn.GetComponentInChildren<Text>();
 
+            Button routeToggleBtn = CreateSlicedButton("RouteToggleBtn", tpsPanel.transform, pillSprite, font, "▸ 경로 ON", 18,
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(332f, -98f), new Vector2(156f, 42f), new Color(0.28f, 0.30f, 0.14f, 0.92f));
+            Text routeToggleTxt = routeToggleBtn.GetComponentInChildren<Text>();
+            Image routeToggleImg = routeToggleBtn.GetComponent<Image>();
+
             Button resetBtn = CreateSlicedButton("ResetDummiesBtn", tpsPanel.transform, pillSprite, font, "재시작", 19,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(332f, -152f), new Vector2(138f, 42f), new Color(0.18f, 0.20f, 0.20f, 0.85f));
             resetBtn.onClick.AddListener(() => MissionStageManager.Instance?.RestartCurrentStage());
@@ -1166,6 +1175,7 @@ namespace SilenceGun.Editor
                 bcamCallout, bcamSkip, toastTxt);
             hudComp.WireScopeAngleBar(angleMarker, angleTxt);
             hudComp.WireZoomButtons(zoomInBtn, zoomOutBtn);
+            hudComp.WireRouteToggle(routeToggleBtn, routeToggleTxt, routeToggleImg);
             hudComp.WireTacticalControls(
                 crouchBtn, crouchTxt, proneBtn, proneTxt, reloadBtn, scopeReloadBtn,
                 stoneBtn, stoneTxt, bandageBtn, bandageTxt, camPresetBtn, camPresetTxt, shoulderBtn,
