@@ -84,6 +84,30 @@ namespace SilenceGun.Editor
             BuildSimpleLit("Mat_WW2_OfficerVisor", new Color(0.08f, 0.08f, 0.09f), 0.72f, 0.10f);
             BuildSimpleLit("Mat_WW2_OfficerRed", new Color(0.58f, 0.12f, 0.10f), 0.18f, 0.0f);
 
+            // Grounded WW2 Hero Sniper Layered Materials (matte muted Normandy palette)
+            if (HasPhoto("Photo_WW2_AlliedCamo.png"))
+                BuildFromPhoto("Mat_SniperScrimCape", "Photo_WW2_AlliedCamo.png", "WW2_AlliedCamo", 1.1f, 0.0f, 0.10f, new Vector2(2.6f, 2.6f), reuseDerived: true, tint: new Color(0.76f, 0.84f, 0.68f));
+            else
+                BuildSimpleLit("Mat_SniperScrimCape", new Color(0.26f, 0.32f, 0.20f), 0.10f, 0.0f);
+            BuildSimpleLit("Mat_SniperScarf", new Color(0.20f, 0.24f, 0.19f), 0.12f, 0.0f);
+            BuildSimpleLit("Mat_SniperWebbing", new Color(0.22f, 0.16f, 0.11f), 0.20f, 0.0f);
+
+            // WW2 German Tactical Vehicle PBR Materials
+            if (HasPhoto("Photo_RustedSteel.png"))
+            {
+                BuildFromPhoto("Mat_VehicleDunkelgelb", "Photo_RustedSteel.png", "RustedSteel_Photo", 0.90f, 0.38f, 0.34f, new Vector2(2f, 2f), reuseDerived: true, tint: new Color(0.84f, 0.76f, 0.56f));
+                BuildFromPhoto("Mat_VehiclePanzergrau", "Photo_RustedSteel.png", "RustedSteel_Photo", 0.85f, 0.52f, 0.38f, new Vector2(2f, 2f), reuseDerived: true, tint: new Color(0.46f, 0.50f, 0.54f));
+            }
+            else
+            {
+                BuildSimpleLit("Mat_VehicleDunkelgelb", new Color(0.64f, 0.58f, 0.42f), 0.34f, 0.38f);
+                BuildSimpleLit("Mat_VehiclePanzergrau", new Color(0.32f, 0.35f, 0.38f), 0.38f, 0.52f);
+            }
+            BuildSimpleLit("Mat_VehicleTireRubber", new Color(0.11f, 0.11f, 0.12f), 0.16f, 0.05f);
+            BuildSimpleLit("Mat_VehicleWeakpoint", new Color(0.68f, 0.18f, 0.13f), 0.38f, 0.35f);
+            BuildSimpleLit("Mat_VehicleViewport", new Color(0.06f, 0.12f, 0.14f), 0.85f, 0.20f);
+            BuildSimpleLit("Mat_VehicleScorched", new Color(0.10f, 0.10f, 0.10f), 0.12f, 0.25f);
+
             // Procedural fallback for remaining specialized surfaces
             BuildSimpleLit("Mat_HookYellow", new Color(0.94f, 0.72f, 0.18f), 0.55f, 0.48f);
             BuildSimpleLit("Mat_LeatherWebbing", new Color(0.24f, 0.15f, 0.09f), 0.28f, 0.0f);

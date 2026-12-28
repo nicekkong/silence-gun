@@ -28,6 +28,9 @@ namespace SilenceGun.AI
         private bool _hasHelmet;
         private bool _isAlive = true;
         private bool _isTagged;
+        private bool _isLooted;
+        private bool _isHiddenInFoliage;
+        private bool _isBeingCarried;
         private static int _totalTaggedCount;
 
         private struct CachedTransform
@@ -48,9 +51,60 @@ namespace SilenceGun.AI
         public bool IsAlerted => isAlerted;
         public bool HasHelmet => _hasHelmet;
         public bool IsTagged => _isTagged;
+        public bool IsLooted => _isLooted;
+        public bool IsHiddenInFoliage => _isHiddenInFoliage;
+        public bool IsBeingCarried => _isBeingCarried;
         public string TargetDisplayName => targetName;
         public KillCause DeathCause { get; private set; } = KillCause.Bullet;
         public bool IsAccidentDeath => !_isAlive && DeathCause == KillCause.Accident;
+
+        public bool TryLoot(IResupplyReceiver receiver, out string feedback)
+        {
+            if (_isAlive || _isLooted || receiver == null)
+            {
+                feedback = string.Empty;
+                return false;
+            }
+            _isLooted = true;
+            int rounds = isCriticalTarget ? 6 : 3;
+            int bandages = isCriticalTarget ? 1 : (UnityEngine.Random.value < 0.45f ? 1 : 0);
+            receiver.ReceiveResupply(rounds, bandages, out int addedRounds, out int addedBandages);
+            GameEvents.RaisePlaySfx("ammo_pickup", true);
+            feedback = addedBandages > 0
+                ? $"노획 완료: 탄약 +{addedRounds}, 붕대 +{addedBandages}"
+                : $"노획 완료: 탄약 +{addedRounds}";
+            return true;
+        }
+
+        public void SetCarried(bool carried, Transform carrierAnchor)
+        {
+            _isBeingCarried = carried;
+            if (carried)
+            {
+                _isHiddenInFoliage = false;
+                if (carrierAnchor != null)
+                {
+                    transform.SetParent(carrierAnchor, false);
+                    transform.localPosition = new Vector3(0.42f, 0.15f, -0.35f);
+                    transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                }
+            }
+            else
+            {
+                transform.SetParent(null, true);
+                Vector3 p = transform.position;
+                if (Physics.Raycast(p + Vector3.up * 2.0f, Vector3.down, out RaycastHit hit, 5.0f, (1 << 0) | (1 << 8), QueryTriggerInteraction.Ignore))
+                {
+                    p.y = hit.point.y;
+                }
+                transform.position = p;
+            }
+        }
+
+        public void SetHiddenInFoliage(bool hidden)
+        {
+            _isHiddenInFoliage = hidden;
+        }
 
         public event Action<DamageInfo, DamageResult> OnDamagedOrKilled;
 
@@ -112,6 +166,9 @@ namespace SilenceGun.AI
             _currentHealth = maxHealth;
             _hasHelmet = startsWithHelmet;
             _isTagged = false;
+            _isLooted = false;
+            _isHiddenInFoliage = false;
+            _isBeingCarried = false;
             DeathCause = KillCause.Bullet;
             isAlerted = false;
 
@@ -188,6 +245,9 @@ namespace SilenceGun.AI
             _currentHealth = maxHealth;
             _hasHelmet = startsWithHelmet;
             _isTagged = false;
+            _isLooted = false;
+            _isHiddenInFoliage = false;
+            _isBeingCarried = false;
             DeathCause = KillCause.Bullet;
             isAlerted = false;
             var badge = GetComponent<EnemyStatusBadge3D>();

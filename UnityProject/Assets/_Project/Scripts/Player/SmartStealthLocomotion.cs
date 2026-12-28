@@ -7,7 +7,7 @@ using SilenceGun.Environment;
 namespace SilenceGun.Player
 {
     [RequireComponent(typeof(CharacterController))]
-    public class SmartStealthLocomotion : MonoBehaviour, IStealthVisibilityProvider, ISwayProvider, IResupplyReceiver
+    public class SmartStealthLocomotion : MonoBehaviour, IStealthVisibilityProvider, ISwayProvider, IResupplyReceiver, ILadderClimber
     {
         [Header("References")]
         [SerializeField] private TacticalCameraController cameraController;
@@ -52,6 +52,16 @@ namespace SilenceGun.Player
         private bool _inCover;
         private float _coverExitTimer;
         private float _footstepNoiseTimer;
+        private float _surfaceFootstepTimer;
+        private float _contextCheckTimer;
+        private bool _isVaulting;
+        private bool _isClimbingLadder;
+        private EnemyDamageReceiver _carriedCorpse;
+        private EnemyDamageReceiver _contextCorpse;
+        private IContextInteractable _contextInteractable;
+        private Vector3 _vaultLandingPos;
+        private bool _canVault;
+        private readonly Collider[] _contextHits = new Collider[12];
         private PlayerStance _stance = PlayerStance.Standing;
         private StealthPosture _posture = StealthPosture.Exposed;
         private float _assassinationCheckTimer;
@@ -62,7 +72,8 @@ namespace SilenceGun.Player
         public PlayerStance CurrentStance => _stance;
         public int BandagesRemaining => _bandagesRemaining;
         public int MaxBandages => maxBandages;
-        public float StanceSwayMultiplier => _stance == PlayerStance.Prone ? 0.32f : (_stance == PlayerStance.Crouching ? 0.72f : 1.0f);
+        public bool IsSupportedAim => _stance == PlayerStance.Prone || _inCover;
+        public float StanceSwayMultiplier => _stance == PlayerStance.Prone ? 0.26f : (_inCover ? 0.38f : (_stance == PlayerStance.Crouching ? 0.68f : 1.0f));
         public Transform RootTransform => transform;
         public Vector3 EyePosition
         {
@@ -293,6 +304,141 @@ namespace SilenceGun.Player
             return true;
         }
 
+        public bool HasAssassinationCandidate => _assassinationCandidate != null && _assassinationCandidate.IsAlive;
+
+        public void BeginLadderClimb(Vector3 bottomWorld, Vector3 topWorld, bool climbUp, Vector3 facing)
+        {
+            if (_isClimbingLadder || _isVaulting) return;
+            if (_carriedCorpse != null) DropCarriedCorpse();
+            StartCoroutine(LadderClimbRoutine(bottomWorld, topWorld, climbUp, facing));
+        }
+
+        private System.Collections.IEnumerator LadderClimbRoutine(Vector3 bottomWorld, Vector3 topWorld, bool climbUp, Vector3 facing)
+        {
+            _isClimbingLadder = true;
+            _controller.enabled = false;
+            if (_charAnimator is HumanoidRifleAnimator hum) hum.SetClimbing(true);
+            GameEvents.RaiseContextActionChanged(false, string.Empty);
+
+            Vector3 start = climbUp ? bottomWorld : topWorld;
+            Vector3 end = climbUp ? topWorld : bottomWorld;
+            Quaternion rot = facing.sqrMagnitude > 0.01f ? Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.z).normalized) : transform.rotation;
+            transform.rotation = rot;
+
+            float duration = 1.65f;
+            float elapsed = 0f;
+            float stepTimer = 0f;
+            while (elapsed < duration)
+            {
+                float dt = Time.deltaTime;
+                elapsed += dt;
+                stepTimer -= dt;
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = 0.32f;
+                    GameEvents.RaisePlaySfx("ladder_step", false);
+                }
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                transform.position = Vector3.Lerp(start, end, u);
+                yield return null;
+            }
+
+            transform.position = end;
+            _controller.enabled = true;
+            if (_charAnimator is HumanoidRifleAnimator humEnd) humEnd.SetClimbing(false);
+            _isClimbingLadder = false;
+            GameEvents.RaiseHitFeedback(climbUp ? "망루 고지대 확보!" : "지상 복귀 완료");
+        }
+
+        private System.Collections.IEnumerator VaultRoutine(Vector3 landingPos)
+        {
+            _isVaulting = true;
+            _controller.enabled = false;
+            GameEvents.RaisePlaySfx("vault_whoosh", true);
+            GameEvents.RaiseContextActionChanged(false, string.Empty);
+
+            Vector3 start = transform.position;
+            float peakY = Mathf.Max(start.y, landingPos.y) + 1.05f;
+            const float dur = 0.48f;
+            float t = 0f;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                Vector3 p = Vector3.Lerp(start, landingPos, u);
+                p.y = Mathf.Lerp(start.y, landingPos.y, u) + Mathf.Sin(u * Mathf.PI) * (peakY - Mathf.Lerp(start.y, landingPos.y, u));
+                transform.position = p;
+                yield return null;
+            }
+
+            transform.position = landingPos;
+            _controller.enabled = true;
+            ImpactVfxSpawner.Instance.SpawnFootstepDust(landingPos, SurfaceMaterialTag.Resolve(null, landingPos));
+            _isVaulting = false;
+        }
+
+        public bool TryExecuteContextAction()
+        {
+            if (_isVaulting || _isClimbingLadder || !IsAlive) return false;
+
+            if (_carriedCorpse != null)
+            {
+                DropCarriedCorpse();
+                return true;
+            }
+            if (_contextInteractable != null && _contextInteractable.CanInteract(transform))
+            {
+                _contextInteractable.Interact(transform);
+                return true;
+            }
+            if (_canVault)
+            {
+                StartCoroutine(VaultRoutine(_vaultLandingPos));
+                return true;
+            }
+            if (_contextCorpse != null && !_contextCorpse.IsAlive)
+            {
+                if (!_contextCorpse.IsLooted)
+                {
+                    if (_contextCorpse.TryLoot(this, out string msg))
+                    {
+                        GameEvents.RaiseHitFeedback(msg);
+                    }
+                    return true;
+                }
+                else
+                {
+                    _carriedCorpse = _contextCorpse;
+                    _carriedCorpse.SetCarried(true, transform);
+                    if (_charAnimator is HumanoidRifleAnimator hum) hum.SetCarryingBody(true);
+                    GameEvents.RaiseHitFeedback($"{_carriedCorpse.TargetDisplayName} 시체 운반 중 — 수풀에 은닉하세요");
+                    GameEvents.RaiseContextActionChanged(true, "[내려놓기] 시체 내려놓기");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void DropCarriedCorpse()
+        {
+            if (_carriedCorpse == null) return;
+            EnemyDamageReceiver c = _carriedCorpse;
+            _carriedCorpse = null;
+            c.SetCarried(false, null);
+            if (_charAnimator is HumanoidRifleAnimator hum) hum.SetCarryingBody(false);
+
+            if (_foliageOverlapCount > 0)
+            {
+                c.SetHiddenInFoliage(true);
+                GameEvents.RaiseHitFeedback("시체 수풀 은닉 완료 — 적 발견 차단!");
+            }
+            else
+            {
+                GameEvents.RaiseHitFeedback("시체를 내려놓았습니다.");
+            }
+            GameEvents.RaiseContextActionChanged(false, string.Empty);
+        }
+
         private void Update()
         {
             if (_stoneCooldownTimer > 0f)
@@ -300,6 +446,8 @@ namespace SilenceGun.Player
                 _stoneCooldownTimer = Mathf.Max(0f, _stoneCooldownTimer - Time.deltaTime);
                 GameEvents.RaiseStoneCooldownChanged(Mathf.Clamp01(_stoneCooldownTimer / Mathf.Max(0.1f, stoneCooldown)));
             }
+
+            if (_isVaulting || _isClimbingLadder) return;
 
             // Smoothly blend CharacterController height/center for Standing / Crouching / Prone
             if (_controller != null)
@@ -322,6 +470,7 @@ namespace SilenceGun.Player
             UpdateCoverDetection();
             UpdatePostureVisuals();
             UpdateAssassinationSensor();
+            UpdateContextSensor();
         }
 
         private void UpdateMovement()
@@ -353,6 +502,7 @@ namespace SilenceGun.Player
             {
                 targetSpeed = Mathf.Lerp(walkSpeed, runSpeed, (inputMag - 0.65f) / 0.35f);
             }
+            if (_carriedCorpse != null) targetSpeed = Mathf.Min(targetSpeed, 1.45f);
 
             float rate = targetSpeed >= _currentHorizSpeed ? accelRate : decelRate;
             _currentHorizSpeed = Mathf.MoveTowards(_currentHorizSpeed, targetSpeed, rate * dt);
@@ -371,6 +521,37 @@ namespace SilenceGun.Player
             {
                 Quaternion targetRot = Quaternion.LookRotation(moveDir.normalized);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, dt * turnSpeed);
+            }
+
+            // Surface-aware footstep SFX + subtle dust/rustle when moving
+            if (_controller.isGrounded && _currentHorizSpeed > 0.35f)
+            {
+                _surfaceFootstepTimer -= dt;
+                if (_surfaceFootstepTimer <= 0f)
+                {
+                    _surfaceFootstepTimer = _stance == PlayerStance.Prone ? 0.62f : (_currentHorizSpeed > 3.1f ? 0.30f : 0.48f);
+                    Collider groundCol = null;
+                    if (Physics.Raycast(transform.position + Vector3.up * 0.4f, Vector3.down, out RaycastHit gHit, 1.2f, (1 << 0) | coverLayerMask, QueryTriggerInteraction.Ignore))
+                    {
+                        groundCol = gHit.collider;
+                    }
+                    SurfaceMaterialType surf = _foliageOverlapCount > 0 ? SurfaceMaterialType.Foliage : SurfaceMaterialTag.Resolve(groundCol, transform.position);
+                    string sfx = surf == SurfaceMaterialType.Foliage ? "bush_rustle"
+                        : surf == SurfaceMaterialType.Grass ? "footstep_grass"
+                        : surf == SurfaceMaterialType.Concrete ? "footstep_concrete"
+                        : surf == SurfaceMaterialType.Wood ? "footstep_wood"
+                        : surf == SurfaceMaterialType.Metal ? "footstep_metal"
+                        : "footstep";
+                    GameEvents.RaisePlaySfx(sfx, _currentHorizSpeed > 3.1f);
+                    if (_currentHorizSpeed > 2.8f || _stance == PlayerStance.Prone)
+                    {
+                        ImpactVfxSpawner.Instance.SpawnFootstepDust(transform.position, surf);
+                    }
+                }
+            }
+            else
+            {
+                _surfaceFootstepTimer = 0.14f;
             }
 
             // Running footstep noise so enemies react to sprinting nearby (walking / crouching / prone stays silent)
@@ -483,6 +664,92 @@ namespace SilenceGun.Player
                 _assassinationCandidate = best;
                 GameEvents.RaiseAssassinationPromptChanged(best != null, best != null ? best.TargetDisplayName : string.Empty);
             }
+        }
+
+        private void UpdateContextSensor()
+        {
+            _contextCheckTimer += Time.deltaTime;
+            if (_contextCheckTimer < 0.1f) return;
+            _contextCheckTimer = 0f;
+
+            if (_carriedCorpse != null)
+            {
+                GameEvents.RaiseContextActionChanged(true, _foliageOverlapCount > 0 ? "[은닉] 수풀에 시체 숨기기" : "[내려놓기] 시체 내려놓기");
+                return;
+            }
+
+            // 1. World IContextInteractable (Generator / Watchtower Ladder)
+            _contextInteractable = null;
+            int bestPrio = -1;
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.9f, 2.8f, _contextHits, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < hitCount; i++)
+            {
+                MonoBehaviour[] monos = _contextHits[i].GetComponentsInParent<MonoBehaviour>();
+                for (int m = 0; m < monos.Length; m++)
+                {
+                    if (monos[m] is IContextInteractable ci && ci.CanInteract(transform) && ci.InteractionPriority > bestPrio)
+                    {
+                        bestPrio = ci.InteractionPriority;
+                        _contextInteractable = ci;
+                    }
+                }
+            }
+            if (_contextInteractable != null)
+            {
+                _canVault = false;
+                _contextCorpse = null;
+                GameEvents.RaiseContextActionChanged(true, _contextInteractable.InteractionPrompt);
+                return;
+            }
+
+            // 2. Low cover vaulting check
+            _canVault = false;
+            if (_stance != PlayerStance.Prone)
+            {
+                Vector3 rayOrigin = transform.position + Vector3.up * 0.72f;
+                if (Physics.Raycast(rayOrigin, transform.forward, out RaycastHit covHit, 1.35f, coverLayerMask, QueryTriggerInteraction.Ignore))
+                {
+                    CoverSurface cs = covHit.collider.GetComponentInParent<CoverSurface>();
+                    if (cs != null && covHit.collider.bounds.max.y - transform.position.y <= 1.32f)
+                    {
+                        Vector3 beyond = transform.position + transform.forward * (covHit.distance + 1.35f);
+                        if (Physics.Raycast(beyond + Vector3.up * 2.2f, Vector3.down, out RaycastHit landHit, 4.0f, (1 << 0) | coverLayerMask, QueryTriggerInteraction.Ignore))
+                        {
+                            _canVault = true;
+                            _vaultLandingPos = landHit.point;
+                        }
+                    }
+                }
+            }
+            if (_canVault)
+            {
+                _contextCorpse = null;
+                GameEvents.RaiseContextActionChanged(true, "[넘기] 엄폐물 도약");
+                return;
+            }
+
+            // 3. Dead enemy loot or carry
+            _contextCorpse = null;
+            int corpseCount = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.8f, 2.2f, _enemyHits, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < corpseCount; i++)
+            {
+                EnemyDamageReceiver e = _enemyHits[i].GetComponentInParent<EnemyDamageReceiver>();
+                if (e != null && !e.IsAlive && !e.IsBeingCarried)
+                {
+                    _contextCorpse = e;
+                    break;
+                }
+            }
+            if (_contextCorpse != null)
+            {
+                string prompt = !_contextCorpse.IsLooted
+                    ? "[노획] 탄약·붕대 회수"
+                    : "[운반] 시체 옮기기";
+                GameEvents.RaiseContextActionChanged(true, prompt);
+                return;
+            }
+
+            GameEvents.RaiseContextActionChanged(false, string.Empty);
         }
 
         private void OnTriggerEnter(Collider other)

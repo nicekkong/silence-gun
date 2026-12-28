@@ -74,6 +74,7 @@ namespace SilenceGun.Player
         public void ToggleCameraDistance() => cameraController?.ToggleCameraDistancePreset();
         public void FlipShoulder() => cameraController?.FlipShoulder();
         public void TriggerAssassination() => locomotion?.TryExecuteAssassination();
+        public void TriggerContextAction() => locomotion?.TryExecuteContextAction();
         public void SkipBulletCam() => bulletCamDirector?.Skip();
         public void SwitchWeapon() => weaponController?.SwitchNextWeapon();
 
@@ -135,7 +136,11 @@ namespace SilenceGun.Player
             if (kb != null)
             {
                 if (kb.eKey.wasPressedThisFrame) ToggleScope();
-                if (kb.fKey.wasPressedThisFrame) TriggerAssassination();
+                if (kb.fKey.wasPressedThisFrame)
+                {
+                    if (locomotion != null && locomotion.HasAssassinationCandidate) TriggerAssassination();
+                    else TriggerContextAction();
+                }
                 if (kb.tabKey.wasPressedThisFrame) SwitchWeapon();
                 if (kb.cKey.wasPressedThisFrame) CycleCrouch();
                 if (kb.xKey.wasPressedThisFrame) ToggleProne();

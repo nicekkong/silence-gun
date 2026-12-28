@@ -22,7 +22,14 @@ namespace SilenceGun.Editor
             SaveMesh("WW2_AlliedM1Helmet", BuildAlliedM1Helmet());
             SaveMesh("WW2_SniperGhillieCape", BuildSniperGhillieCape());
             SaveMesh("WW2_SniperHood", BuildSniperHood());
+            SaveMesh("WW2_SniperScarf", BuildSniperScarf());
             SaveMesh("WW2_GasMaskCanister", BuildGasMaskCanister());
+
+            // Mobile-ready sculpted WW2 vehicles (~500–1,400 tris each)
+            SaveMesh("WW2_Vehicle_Wheel", BuildVehicleWheel());
+            SaveMesh("WW2_ReconCar_Hull", BuildReconCarHull());
+            SaveMesh("WW2_Panzer_Hull", BuildPanzerHull());
+            SaveMesh("WW2_Panzer_Turret", BuildPanzerTurret());
 
             // Game-ready mobile-optimized Normandy 3D Conifer Trees (~900 tris, curved drooping bough cards!)
             BuildConiferTreeMeshes(isFir: true, out Mesh firTrunk, out Mesh firFoliage);
@@ -613,6 +620,195 @@ namespace SilenceGun.Editor
             foliageMesh.SetVertices(fVerts);
             foliageMesh.SetUVs(0, fUvs);
             foliageMesh.SetTriangles(fTris, 0);
+        }
+
+        private static Mesh BuildSniperScarf()
+        {
+            const int segs = 20;
+            const int rings = 5;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int r = 0; r <= rings; r++)
+            {
+                float v = r / (float)rings;
+                float y = Mathf.Lerp(-0.07f, 0.08f, v);
+                float radX = Mathf.Lerp(0.145f, 0.118f, v) + Mathf.Sin(v * Mathf.PI) * 0.018f;
+                float radZ = Mathf.Lerp(0.155f, 0.122f, v) + Mathf.Sin(v * Mathf.PI) * 0.018f;
+                for (int s = 0; s <= segs; s++)
+                {
+                    float u = s / (float)segs;
+                    float a = u * Mathf.PI * 2f;
+                    float fold = Mathf.Sin(a * 5f + v * 4f) * 0.008f;
+                    verts.Add(new Vector3(Mathf.Sin(a) * (radX + fold), y, Mathf.Cos(a) * (radZ + fold)));
+                    uvs.Add(new Vector2(u * 2f, v));
+                }
+            }
+            int stride = segs + 1;
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segs; s++)
+                {
+                    int a = r * stride + s;
+                    int b = a + 1;
+                    int d = a + stride;
+                    int e = d + 1;
+                    tris.Add(a); tris.Add(d); tris.Add(b);
+                    tris.Add(b); tris.Add(d); tris.Add(e);
+                    tris.Add(a); tris.Add(b); tris.Add(d);
+                    tris.Add(b); tris.Add(e); tris.Add(d);
+                }
+            }
+            var m = new Mesh();
+            m.SetVertices(verts); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            return m;
+        }
+
+        private static Mesh BuildVehicleWheel()
+        {
+            const int segs = 18;
+            const float radius = 0.42f;
+            const float halfW = 0.14f;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            // Tread band (X axis = axle)
+            for (int i = 0; i <= segs; i++)
+            {
+                float u = i / (float)segs;
+                float a = u * Mathf.PI * 2f;
+                float r = radius + ((i % 2 == 0) ? 0.012f : 0f);
+                float cy = Mathf.Sin(a) * r;
+                float cz = Mathf.Cos(a) * r;
+                verts.Add(new Vector3(-halfW, cy, cz)); uvs.Add(new Vector2(u, 0f));
+                verts.Add(new Vector3( halfW, cy, cz)); uvs.Add(new Vector2(u, 1f));
+            }
+            for (int i = 0; i < segs; i++)
+            {
+                int k = i * 2;
+                tris.Add(k); tris.Add(k + 2); tris.Add(k + 1);
+                tris.Add(k + 1); tris.Add(k + 2); tris.Add(k + 3);
+            }
+            // Side caps
+            int lCenter = verts.Count; verts.Add(new Vector3(-halfW, 0f, 0f)); uvs.Add(new Vector2(0.5f, 0.5f));
+            int rCenter = verts.Count; verts.Add(new Vector3( halfW, 0f, 0f)); uvs.Add(new Vector2(0.5f, 0.5f));
+            for (int i = 0; i < segs; i++)
+            {
+                int l0 = i * 2; int l1 = (i + 1) * 2;
+                tris.Add(lCenter); tris.Add(l1); tris.Add(l0);
+                int r0 = l0 + 1; int r1 = l1 + 1;
+                tris.Add(rCenter); tris.Add(r0); tris.Add(r1);
+            }
+            var m = new Mesh();
+            m.SetVertices(verts); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            return m;
+        }
+
+        private static Mesh BuildReconCarHull()
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            // Main lower chassis (front = +Z)
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.62f, 0f), new Vector3(1.66f, 0.56f, 3.85f));
+            // Sloped front hood
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.98f, 1.18f), new Vector3(1.36f, 0.36f, 1.48f), Quaternion.Euler(7f, 0f, 0f));
+            // Front & rear armored fenders
+            AddBox(verts, uvs, tris, new Vector3(-0.88f, 0.80f, 1.15f), new Vector3(0.32f, 0.14f, 1.38f));
+            AddBox(verts, uvs, tris, new Vector3( 0.88f, 0.80f, 1.15f), new Vector3(0.32f, 0.14f, 1.38f));
+            AddBox(verts, uvs, tris, new Vector3(-0.88f, 0.80f, -1.15f), new Vector3(0.32f, 0.14f, 1.28f));
+            AddBox(verts, uvs, tris, new Vector3( 0.88f, 0.80f, -1.15f), new Vector3(0.32f, 0.14f, 1.28f));
+            // Angled armored windshield cowl & cabin walls
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.22f, 0.36f), new Vector3(1.52f, 0.42f, 0.18f), Quaternion.Euler(-22f, 0f, 0f));
+            AddBox(verts, uvs, tris, new Vector3(-0.78f, 1.06f, -0.35f), new Vector3(0.14f, 0.42f, 1.55f));
+            AddBox(verts, uvs, tris, new Vector3( 0.78f, 1.06f, -0.35f), new Vector3(0.14f, 0.42f, 1.55f));
+            // Sloped rear engine deck
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.02f, -1.42f), new Vector3(1.48f, 0.40f, 1.02f), Quaternion.Euler(-11f, 0f, 0f));
+            // Front bumper
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.52f, 2.02f), new Vector3(1.82f, 0.18f, 0.18f));
+            // Canvas rolled top bow
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.36f, -0.95f), new Vector3(1.50f, 0.24f, 0.46f));
+            var m = new Mesh();
+            m.SetVertices(verts); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            return m;
+        }
+
+        private static Mesh BuildPanzerHull()
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            // Lower tub
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.72f, 0f), new Vector3(2.42f, 0.92f, 5.25f));
+            // Upper fighting compartment hull
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.32f, 0.18f), new Vector3(2.68f, 0.56f, 4.10f));
+            // Sloped front glacis plate
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.18f, 2.38f), new Vector3(2.54f, 0.50f, 0.85f), Quaternion.Euler(26f, 0f, 0f));
+            // Left & right tracks + fenders
+            AddBox(verts, uvs, tris, new Vector3(-1.32f, 0.56f, 0f), new Vector3(0.46f, 0.92f, 5.45f));
+            AddBox(verts, uvs, tris, new Vector3( 1.32f, 0.56f, 0f), new Vector3(0.46f, 0.92f, 5.45f));
+            AddBox(verts, uvs, tris, new Vector3(-1.34f, 1.08f, 0f), new Vector3(0.56f, 0.10f, 5.65f));
+            AddBox(verts, uvs, tris, new Vector3( 1.34f, 1.08f, 0f), new Vector3(0.56f, 0.10f, 5.65f));
+            // Rear louvered engine deck
+            AddBox(verts, uvs, tris, new Vector3(0f, 1.36f, -2.02f), new Vector3(2.38f, 0.42f, 1.28f));
+            // Driver visor armor housing on right-front glacis
+            AddBox(verts, uvs, tris, new Vector3(0.56f, 1.46f, 2.15f), new Vector3(0.56f, 0.28f, 0.28f));
+            var m = new Mesh();
+            m.SetVertices(verts); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            return m;
+        }
+
+        private static Mesh BuildPanzerTurret()
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            // Main box turret shell
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.44f, 0f), new Vector3(1.76f, 0.78f, 2.08f));
+            // Sloped turret cheeks
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.44f, 1.08f), new Vector3(1.56f, 0.68f, 0.34f), Quaternion.Euler(14f, 0f, 0f));
+            // Rear stowage bustle box (Rommelkiste)
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.42f, -1.28f), new Vector3(1.36f, 0.56f, 0.58f));
+            // Gun mantlet
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.44f, 1.30f), new Vector3(0.92f, 0.42f, 0.32f));
+            // Long 7.5cm KwK 40 barrel (+Z)
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.44f, 2.75f), new Vector3(0.14f, 0.14f, 2.95f));
+            // Muzzle brake
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.44f, 4.28f), new Vector3(0.24f, 0.20f, 0.34f));
+            // Commander cupola base
+            AddBox(verts, uvs, tris, new Vector3(0f, 0.96f, -0.34f), new Vector3(0.68f, 0.28f, 0.68f));
+            var m = new Mesh();
+            m.SetVertices(verts); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
+            return m;
+        }
+
+        private static void AddBox(List<Vector3> verts, List<Vector2> uvs, List<int> tris, Vector3 center, Vector3 size, Quaternion? rotation = null)
+        {
+            Quaternion rot = rotation ?? Quaternion.identity;
+            Vector3 h = size * 0.5f;
+            Vector3[][] faces =
+            {
+                new[] { new Vector3(-h.x, -h.y,  h.z), new Vector3( h.x, -h.y,  h.z), new Vector3( h.x,  h.y,  h.z), new Vector3(-h.x,  h.y,  h.z) }, // +Z
+                new[] { new Vector3( h.x, -h.y, -h.z), new Vector3(-h.x, -h.y, -h.z), new Vector3(-h.x,  h.y, -h.z), new Vector3( h.x,  h.y, -h.z) }, // -Z
+                new[] { new Vector3(-h.x, -h.y, -h.z), new Vector3(-h.x, -h.y,  h.z), new Vector3(-h.x,  h.y,  h.z), new Vector3(-h.x,  h.y, -h.z) }, // -X
+                new[] { new Vector3( h.x, -h.y,  h.z), new Vector3( h.x, -h.y, -h.z), new Vector3( h.x,  h.y, -h.z), new Vector3( h.x,  h.y,  h.z) }, // +X
+                new[] { new Vector3(-h.x,  h.y,  h.z), new Vector3( h.x,  h.y,  h.z), new Vector3( h.x,  h.y, -h.z), new Vector3(-h.x,  h.y, -h.z) }, // +Y
+                new[] { new Vector3(-h.x, -h.y, -h.z), new Vector3( h.x, -h.y, -h.z), new Vector3( h.x, -h.y,  h.z), new Vector3(-h.x, -h.y,  h.z) }, // -Y
+            };
+            for (int f = 0; f < 6; f++)
+            {
+                int b = verts.Count;
+                for (int c = 0; c < 4; c++)
+                {
+                    verts.Add(center + rot * faces[f][c]);
+                }
+                uvs.Add(new Vector2(0f, 0f));
+                uvs.Add(new Vector2(1f, 0f));
+                uvs.Add(new Vector2(1f, 1f));
+                uvs.Add(new Vector2(0f, 1f));
+                tris.Add(b + 0); tris.Add(b + 2); tris.Add(b + 1);
+                tris.Add(b + 0); tris.Add(b + 3); tris.Add(b + 2);
+            }
         }
     }
 }

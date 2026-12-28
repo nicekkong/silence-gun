@@ -73,6 +73,9 @@ namespace SilenceGun.Core
         private bool _hasLastRifleRot;
         private Quaternion _reloadLocalOffset = Quaternion.identity;
         private bool _wasReloading;
+        private bool _isCarryingBody;
+        private bool _isClimbing;
+        private float _wallAvoidWeight;
 
         // Procedural directional hit-zone flinch & rifle drop cache
         private float _flinchTimer;
@@ -130,6 +133,16 @@ namespace SilenceGun.Core
         {
             _isProne = prone;
             if (animator != null) animator.SetBool(HashProne, prone);
+        }
+
+        public void SetCarryingBody(bool carrying)
+        {
+            _isCarryingBody = carrying;
+        }
+
+        public void SetClimbing(bool climbing)
+        {
+            _isClimbing = climbing;
         }
 
         public void SetLookScan(Vector3 worldLookPoint, float weight, float bodyWeight = 0.28f)
@@ -572,6 +585,19 @@ namespace SilenceGun.Core
 
             riflePivot.position = rightPalm;
 
+            if (_isClimbing || _isCarryingBody)
+            {
+                // Stow/lower rifle cleanly while climbing a ladder or carrying a downed enemy
+                Quaternion stowRot = transform.rotation * Quaternion.Euler(_isClimbing ? -68f : 42f, 24f, 0f);
+                riflePivot.position = (_chest != null ? _chest.position : transform.position + Vector3.up * 1.25f)
+                    - transform.forward * (_isClimbing ? 0.24f : -0.14f)
+                    + transform.right * 0.22f;
+                riflePivot.rotation = _hasLastRifleRot ? Quaternion.Slerp(_lastRifleRot, stowRot, dt * 10f) : stowRot;
+                _lastRifleRot = riflePivot.rotation;
+                _hasLastRifleRot = true;
+                return;
+            }
+
             Vector3 aimVec = leftPalm - rightPalm;
             if (twoHandValid && aimVec.sqrMagnitude > 0.02f && aimVec.sqrMagnitude < 0.42f)
             {
@@ -600,6 +626,24 @@ namespace SilenceGun.Core
                     : targetRot;
                 _lastRifleRot = riflePivot.rotation;
                 _hasLastRifleRot = true;
+            }
+
+            // Weapon Wall-Avoidance for player: tuck rifle back & pitch muzzle up near walls
+            if (isPlayer)
+            {
+                Vector3 checkOrigin = transform.position + Vector3.up * (_isProne ? 0.55f : (_crouching ? 1.05f : 1.38f));
+                int wallMask = (1 << 0) | (1 << 8);
+                bool hitWall = Physics.SphereCast(checkOrigin, 0.14f, transform.forward, out RaycastHit wHit, 0.92f, wallMask, QueryTriggerInteraction.Ignore);
+                float targetAvoid = hitWall ? Mathf.Clamp01(1f - (wHit.distance - 0.28f) / 0.64f) : 0f;
+                _wallAvoidWeight = Mathf.Lerp(_wallAvoidWeight, targetAvoid, dt * 10f);
+                if (_wallAvoidWeight > 0.01f)
+                {
+                    riflePivot.position -= transform.forward * (0.22f * _wallAvoidWeight);
+                    riflePivot.rotation = Quaternion.Slerp(
+                        riflePivot.rotation,
+                        riflePivot.rotation * Quaternion.Euler(-44f, 0f, 0f),
+                        _wallAvoidWeight);
+                }
             }
         }
 

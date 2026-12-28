@@ -35,6 +35,11 @@ namespace SilenceGun.Core
         public static event Action<string, int> OnEnemyTagged;
         public static event Action<bool, Vector2> OnBallisticDropUpdated;
         public static event Action<bool> OnCameraPresetChanged;
+        public static event Action<string> OnSubObjectivesUpdated;
+        public static event Action<bool, string> OnContextActionChanged;
+        public static event Action<bool> OnSupportedAimChanged;
+        public static event Action<string, string> OnVehicleStateChanged;
+        public static event Action<Vector3, float> OnExplosionShakeRequested;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetEvents()
@@ -69,6 +74,11 @@ namespace SilenceGun.Core
             OnEnemyTagged = null;
             OnBallisticDropUpdated = null;
             OnCameraPresetChanged = null;
+            OnSubObjectivesUpdated = null;
+            OnContextActionChanged = null;
+            OnSupportedAimChanged = null;
+            OnVehicleStateChanged = null;
+            OnExplosionShakeRequested = null;
         }
 
         public static void RaiseCameraModeChanged(CameraMode mode)
@@ -160,5 +170,20 @@ namespace SilenceGun.Core
 
         public static void RaiseCameraPresetChanged(bool isWide)
             => OnCameraPresetChanged?.Invoke(isWide);
+
+        public static void RaiseSubObjectivesUpdated(string checklistText)
+            => OnSubObjectivesUpdated?.Invoke(checklistText);
+
+        public static void RaiseContextActionChanged(bool available, string promptText)
+            => OnContextActionChanged?.Invoke(available, promptText);
+
+        public static void RaiseSupportedAimChanged(bool isSupported)
+            => OnSupportedAimChanged?.Invoke(isSupported);
+
+        public static void RaiseVehicleStateChanged(string vehicleName, string statusText)
+            => OnVehicleStateChanged?.Invoke(vehicleName, statusText);
+
+        public static void RaiseExplosionShakeRequested(Vector3 explosionPos, float strength)
+            => OnExplosionShakeRequested?.Invoke(explosionPos, strength);
     }
 }

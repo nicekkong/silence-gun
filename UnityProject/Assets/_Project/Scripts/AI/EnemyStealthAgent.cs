@@ -4,7 +4,7 @@ using SilenceGun.Core;
 
 namespace SilenceGun.AI
 {
-    public class EnemyStealthAgent : MonoBehaviour, IRadarEnemy
+    public class EnemyStealthAgent : MonoBehaviour, IRadarEnemy, IExplosionShockable, ICrewAlertable
     {
         [Header("Role & References")]
         [SerializeField] private EnemyRole role = EnemyRole.Infantry;
@@ -59,6 +59,12 @@ namespace SilenceGun.AI
         private float _alertStanceTimer;
         private float _stunTimer;
         private bool _isLimping;
+        private Vector3 _coverPoint;
+        private bool _hasCoverPoint;
+        private float _coverRefreshTimer;
+        private float _coverPeekTimer;
+        private bool _coverPeeking;
+        private readonly Collider[] _coverHits = new Collider[12];
         private ICharacterAnimator _charAnim;
 
         private Vector3 _investigatePoint;
@@ -229,11 +235,26 @@ namespace SilenceGun.AI
             SetStage(AlertStage.Searching);
         }
 
+        public void NotifySquadAlert(Vector3 pos) => NotifyCorpseOrSquadAlert(pos);
+
         public void ApplyHitReaction(HitZone zone, float stunDuration, bool inflictLimp)
         {
             if (!IsAlive) return;
             _stunTimer = Mathf.Max(_stunTimer, stunDuration);
             if (inflictLimp) _isLimping = true;
+        }
+
+        public void ApplyExplosionShock(Vector3 blastCenter)
+        {
+            if (!IsAlive) return;
+            _stunTimer = Mathf.Max(_stunTimer, 1.35f);
+            _frameCrouching = true;
+            _investigatePoint = blastCenter;
+            if (_charAnim is HumanoidRifleAnimator hum)
+            {
+                hum.PlayHitReaction(HitZone.Torso, (transform.position - blastCenter).normalized);
+            }
+            if (_stage < AlertStage.Searching) SetStage(AlertStage.Searching);
         }
 
         public void ResetAgentState()
@@ -425,7 +446,7 @@ namespace SilenceGun.AI
             for (int i = 0; i < AllEnemiesCache.Count; i++)
             {
                 EnemyDamageReceiver other = AllEnemiesCache[i];
-                if (other == null || other == damageReceiver || other.IsAlive || _checkedCorpses.Contains(other)) continue;
+                if (other == null || other == damageReceiver || other.IsAlive || other.IsHiddenInFoliage || other.IsBeingCarried || _checkedCorpses.Contains(other)) continue;
 
                 Vector3 corpsePos = other.transform.position + Vector3.up * 0.5f;
                 Vector3 toCorpse = corpsePos - eyePos;
@@ -635,28 +656,69 @@ namespace SilenceGun.AI
             _lookWeight = 0.92f;
             _lookBodyWeight = 0.45f;
 
-            if (role != EnemyRole.WatchtowerSniper && dist > 15f)
+            if (role != EnemyRole.WatchtowerSniper)
             {
-                // Sprint cleanly toward cover/range before stopping to shoot
-                _frameCrouching = false;
-                _frameAiming = false;
-                MoveToward(targetPos, alertSpeed, dt, 11.5f);
+                _coverRefreshTimer -= dt;
+                if (!_hasCoverPoint || _coverRefreshTimer <= 0f)
+                {
+                    _coverRefreshTimer = 7.0f;
+                    _hasCoverPoint = TryFindTacticalCover(targetPos, out _coverPoint);
+                }
+
+                if (_hasCoverPoint)
+                {
+                    if (MoveToward(_coverPoint, alertSpeed, dt, 0.9f))
+                    {
+                        LookToward(targetPos, dt);
+                        _coverPeekTimer += dt;
+                        if (_coverPeeking && _coverPeekTimer >= 1.55f)
+                        {
+                            _coverPeeking = false;
+                            _coverPeekTimer = 0f;
+                        }
+                        else if (!_coverPeeking && _coverPeekTimer >= 1.25f)
+                        {
+                            _coverPeeking = true;
+                            _coverPeekTimer = 0f;
+                        }
+                        _frameCrouching = !_coverPeeking || _isLimping;
+                        _frameAiming = _coverPeeking;
+                    }
+                    else
+                    {
+                        _frameCrouching = false;
+                        _frameAiming = false;
+                    }
+                }
+                else if (dist > 15f)
+                {
+                    // Sprint cleanly toward cover/range before stopping to shoot
+                    _frameCrouching = false;
+                    _frameAiming = false;
+                    MoveToward(targetPos, alertSpeed, dt, 11.5f);
+                }
+                else
+                {
+                    LookToward(targetPos, dt);
+                    _frameAiming = true;
+                    _alertStanceTimer += dt;
+                    if (_alertStanceTimer >= 3.5f)
+                    {
+                        _alertStanceTimer = 0f;
+                        _alertCrouchStance = !_alertCrouchStance;
+                    }
+                    _frameCrouching = _isLimping || _alertCrouchStance;
+                }
             }
             else
             {
                 LookToward(targetPos, dt);
                 _frameAiming = true;
-                // Alternate between kneeling aim & standing aim (skip crouch-toggle when limping from leg wound)
-                _alertStanceTimer += dt;
-                if (_alertStanceTimer >= 3.5f)
-                {
-                    _alertStanceTimer = 0f;
-                    _alertCrouchStance = !_alertCrouchStance;
-                }
-                _frameCrouching = role != EnemyRole.WatchtowerSniper && (_isLimping || _alertCrouchStance);
+                _frameCrouching = false;
             }
 
-            if (_timeSinceLastSawPlayer < 1.2f && dist <= 42f)
+            bool canShoot = _timeSinceLastSawPlayer < 1.2f && dist <= 42f && (!_hasCoverPoint || _coverPeeking || role == EnemyRole.WatchtowerSniper);
+            if (canShoot)
             {
                 _shotTimer -= dt;
                 if (_shotTimer <= 0f)
@@ -703,6 +765,39 @@ namespace SilenceGun.AI
             flat.y = 0f;
             if (flat.sqrMagnitude < 0.01f) return;
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(flat.normalized), dt * turnSpeed);
+        }
+
+        private bool TryFindTacticalCover(Vector3 threatPos, out Vector3 bestSpot)
+        {
+            bestSpot = Vector3.zero;
+            int coverMask = 1 << 8;
+            int count = Physics.OverlapSphereNonAlloc(transform.position, 14f, _coverHits, coverMask, QueryTriggerInteraction.Ignore);
+            float bestScore = float.MaxValue;
+            bool found = false;
+
+            for (int i = 0; i < count; i++)
+            {
+                ICoverSurfaceMarker cs = _coverHits[i].GetComponentInParent<ICoverSurfaceMarker>();
+                if (cs == null) continue;
+                Vector3 cPos = _coverHits[i].bounds.center;
+                if (Mathf.Abs(cPos.y - transform.position.y) > 2.2f) continue;
+
+                Vector3 away = cPos - threatPos;
+                away.y = 0f;
+                if (away.sqrMagnitude < 1.0f) continue;
+                away.Normalize();
+
+                Vector3 spot = cPos + away * 1.15f;
+                spot.y = transform.position.y;
+                float score = Vector3.Distance(transform.position, spot);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    bestSpot = spot;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         private IAlarmNode FindNearestAlarmNode()

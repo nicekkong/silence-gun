@@ -86,9 +86,20 @@ namespace SilenceGun.Cinematics
             if (followTarget != null) _yaw = followTarget.eulerAngles.y;
         }
 
+        private void OnEnable()
+        {
+            GameEvents.OnExplosionShakeRequested += HandleExplosionShake;
+        }
+
         private void OnDisable()
         {
+            GameEvents.OnExplosionShakeRequested -= HandleExplosionShake;
             QualitySettings.lodBias = _baseLodBias;
+        }
+
+        private void HandleExplosionShake(Vector3 explosionPos, float strength)
+        {
+            AddExplosionShake(explosionPos, strength);
         }
 
         public void SetMode(CameraMode newMode)
@@ -211,6 +222,31 @@ namespace SilenceGun.Cinematics
             _pitch = Mathf.Clamp(_pitch - pitchKickDeg, scopeMinPitch, scopeMaxPitch);
             _yaw += yawKickDeg;
             _recoilShakeVel += new Vector3(Random.Range(-0.25f, 0.25f), 0.35f, -1.65f);
+        }
+
+        public void AddExplosionShake(Vector3 explosionPos, float baseStrength = 1.0f)
+        {
+            if (followTarget == null) return;
+            float dist = Vector3.Distance(followTarget.position, explosionPos);
+            const float maxRange = 60f;
+            if (dist > maxRange) return;
+
+            float atten = 1f - Mathf.Clamp01(dist / maxRange);
+            float mag = atten * atten * baseStrength;
+            _recoilShakeVel += new Vector3(
+                Random.Range(-3.2f, 3.2f) * mag,
+                Random.Range(2.1f, 3.6f) * mag,
+                -4.2f * mag);
+
+            float pitchKick = Random.Range(0.45f, 1.35f) * mag;
+            float yawKick = Random.Range(-0.95f, 0.95f) * mag;
+            _pitch = Mathf.Clamp(_pitch - pitchKick, scopeMinPitch, scopeMaxPitch);
+            _yaw += yawKick;
+
+            if (dist <= 35f)
+            {
+                PlatformServices.Haptics?.TriggerHeavy();
+            }
         }
 
         private void LateUpdate()

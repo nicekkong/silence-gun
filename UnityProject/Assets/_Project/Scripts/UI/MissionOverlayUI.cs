@@ -78,6 +78,7 @@ namespace SilenceGun.UI
             GameEvents.OnGlobalAlertStageChanged += HandleAlertStageChanged;
             GameEvents.OnRadioAlertWarning += HandleRadioWarning;
             GameEvents.OnMissionObjectiveUpdated += HandleObjectiveUpdated;
+            GameEvents.OnSubObjectivesUpdated += HandleSubObjectivesUpdated;
             GameEvents.OnPlayerHealthChanged += HandleHealthChanged;
             GameEvents.OnMissionEnded += HandleMissionEnded;
         }
@@ -88,6 +89,7 @@ namespace SilenceGun.UI
             GameEvents.OnGlobalAlertStageChanged -= HandleAlertStageChanged;
             GameEvents.OnRadioAlertWarning -= HandleRadioWarning;
             GameEvents.OnMissionObjectiveUpdated -= HandleObjectiveUpdated;
+            GameEvents.OnSubObjectivesUpdated -= HandleSubObjectivesUpdated;
             GameEvents.OnPlayerHealthChanged -= HandleHealthChanged;
             GameEvents.OnMissionEnded -= HandleMissionEnded;
         }
@@ -135,6 +137,11 @@ namespace SilenceGun.UI
         {
             if (objectiveText != null) objectiveText.text = primary;
             if (subHintText != null) subHintText.text = hint;
+        }
+
+        private void HandleSubObjectivesUpdated(string checklistText)
+        {
+            if (subHintText != null) subHintText.text = checklistText;
         }
 
         private void HandleHealthChanged(float current, float max)

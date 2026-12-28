@@ -38,6 +38,7 @@ namespace SilenceGun.Weapons
         private EnemyDamageReceiver _spotTarget;
         private float _spotTimer;
         private float _dropTimer;
+        private bool _lastSupportedAim;
 
         private readonly RaycastHit[] _rangeHits = new RaycastHit[4];
 
@@ -96,6 +97,8 @@ namespace SilenceGun.Weapons
                 cameraController?.SetSwayDegrees(Vector2.zero);
                 cameraController?.SetMode(CameraMode.TPSExplore);
                 GameEvents.RaiseBallisticDropUpdated(false, Vector2.zero);
+                _lastSupportedAim = false;
+                GameEvents.RaiseSupportedAimChanged(false);
             }
         }
 
@@ -181,9 +184,15 @@ namespace SilenceGun.Weapons
 
             GameEvents.RaiseBreathUpdated(_lungStamina, _isHoldingBreath, _isHyperventilating);
 
-            // Breathing Figure-8 + Perlin sway (scaled dramatically by Stance: Prone = 0.32x!)
+            // Breathing Figure-8 + Perlin sway (scaled dramatically by Stance & Supported Aim!)
             _swayTime += dt * (_isHyperventilating ? 2.4f : 1.15f);
             float stanceMult = _swayProvider != null ? _swayProvider.StanceSwayMultiplier : 1.0f;
+            bool supportedNow = _swayProvider != null && _swayProvider.IsSupportedAim;
+            if (supportedNow != _lastSupportedAim)
+            {
+                _lastSupportedAim = supportedNow;
+                GameEvents.RaiseSupportedAimChanged(supportedNow);
+            }
             float amp = _baseSwayAmp * stanceMult;
             if (_isHoldingBreath) amp *= 0.15f;
             else if (_isHyperventilating) amp *= 1.6f;
@@ -253,9 +262,16 @@ namespace SilenceGun.Weapons
             }
 
             string label = string.Empty;
-            var sabotage = closest.collider.GetComponentInParent<ISabotageTarget>();
+            var weakPoint = closest.collider.GetComponent<IVehicleWeakPoint>();
+            var sabotage = weakPoint == null ? closest.collider.GetComponentInParent<ISabotageTarget>() : null;
             var enemy = closest.collider.GetComponentInParent<EnemyDamageReceiver>();
-            if (sabotage != null)
+            if (weakPoint != null)
+            {
+                label = weakPoint.DisplayLabel;
+                _spotTarget = null;
+                _spotTimer = 0f;
+            }
+            else if (sabotage != null)
             {
                 label = sabotage.DisplayLabel;
                 _spotTarget = null;

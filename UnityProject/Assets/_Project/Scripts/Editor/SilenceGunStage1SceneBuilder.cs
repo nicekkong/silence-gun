@@ -181,10 +181,10 @@ namespace SilenceGun.Editor
             // Light Probe Grid across playable Normandy valley so soldiers receive smooth bounce GI
             BuildOutpostLightProbes(envRoot.transform);
 
-            // Stacked Real 3D Sandbag & Concrete Barrier Covers (preserving CoverSurface collider)
+            // Stacked Real 3D Sandbag & Concrete Barrier Covers (shifted slightly outward to keep Recon Car loop clear!)
             BuildSandbagWall(envRoot.transform, "Cover_WestLowWall", new Vector3(-13f, 0f, 14f), 5.6f, sandbagMat, addBarrierFlank: true);
-            BuildSandbagWall(envRoot.transform, "Cover_MidSandbags_L", new Vector3(-8.5f, 0f, 32f), 4.6f, sandbagMat);
-            BuildSandbagWall(envRoot.transform, "Cover_MidSandbags_R", new Vector3(9.5f, 0f, 28f), 5.0f, sandbagMat);
+            BuildSandbagWall(envRoot.transform, "Cover_MidSandbags_L", new Vector3(-10.8f, 0f, 32f), 4.6f, sandbagMat);
+            BuildSandbagWall(envRoot.transform, "Cover_MidSandbags_R", new Vector3(11.2f, 0f, 28f), 5.0f, sandbagMat);
             BuildSandbagWall(envRoot.transform, "Cover_DockWall", new Vector3(13.5f, 0f, 48f), 5.6f, sandbagMat, addBarrierFlank: true);
             BuildSandbagWall(envRoot.transform, "Cover_EastCulvert", new Vector3(14f, 0f, 12f), 5.2f, sandbagMat);
 
@@ -279,39 +279,30 @@ namespace SilenceGun.Editor
             alarmLamp.GetComponent<Renderer>().sharedMaterial = hookMat;
             alarmRoot.AddComponent<AlarmBoxGimmick>().Configure(alarmLamp.GetComponent<Renderer>());
 
-            // --- Sabotage Gimmick 3: Real 3D Explosive Fuel Barrel (barrel_03, human waist height ~0.98m) ---
-            var barrelGo = new GameObject("Gimmick_FuelBarrel");
-            barrelGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
-            barrelGo.transform.SetParent(envRoot.transform, false);
-            barrelGo.transform.position = new Vector3(9.0f, 0f, 45.5f);
-            var bCol = barrelGo.AddComponent<CapsuleCollider>();
-            bCol.center = new Vector3(0f, 0.49f, 0f);
-            bCol.height = 0.98f;
-            bCol.radius = 0.34f;
-            Renderer[] barrelRenderers;
-            GameObject realBarrel = PlacePolyHavenProp(barrelGo.transform, "barrel_03", "FuelBarrel_3D", new Vector3(9.0f, 0f, 45.5f), 25f, 0.98f, null, false, overrideMat: barrelMat);
-            if (realBarrel != null)
-            {
-                barrelRenderers = realBarrel.GetComponentsInChildren<Renderer>();
-            }
-            else
-            {
-                var primBarrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.DestroyImmediate(primBarrel.GetComponent<Collider>());
-                primBarrel.transform.SetParent(barrelGo.transform, false);
-                primBarrel.transform.localPosition = new Vector3(0f, 0.49f, 0f);
-                primBarrel.transform.localScale = new Vector3(0.64f, 0.49f, 0.64f);
-                primBarrel.GetComponent<Renderer>().sharedMaterial = barrelMat;
-                barrelRenderers = new[] { primBarrel.GetComponent<Renderer>() };
-            }
-            barrelGo.AddComponent<ExplosiveBarrelGimmick>().Configure(enemyMask, barrelRenderers, bCol);
-
-            // Companion non-explosive real 3D barrels (~0.95m tall) + green military jerrycans
-            PlacePolyHavenProp(envRoot.transform, "barrel_03", "FuelBarrel_Prop_A", new Vector3(10.05f, 0f, 46.15f), 110f, 0.95f, null, false, addBoxCollider: true);
-            PlacePolyHavenProp(envRoot.transform, "barrel_03", "FuelBarrel_Prop_B", new Vector3(9.65f, 0f, 47.05f), 45f, 0.95f, null, false, addBoxCollider: true);
+            // --- Sabotage Gimmick 3: Chain-Reaction Fuel & Ammo Depot Cluster (3 Barrels + 1 Ammo Crate) ---
+            Material scorchMat = LoadMat("Mat_VehicleScorched");
+            BuildExplosiveProp(envRoot.transform, "Gimmick_FuelBarrel", new Vector3(9.0f, 0f, 45.5f), 25f, "barrel_03", 0.98f, barrelMat, scorchMat, enemyMask, isAmmoCrate: false, groupId: "FuelDepot", scale: 1.25f);
+            BuildExplosiveProp(envRoot.transform, "Gimmick_FuelBarrel_B", new Vector3(10.05f, 0f, 46.15f), 110f, "barrel_03", 0.95f, barrelMat, scorchMat, enemyMask, isAmmoCrate: false, groupId: "FuelDepot", scale: 1.15f);
+            BuildExplosiveProp(envRoot.transform, "Gimmick_FuelBarrel_C", new Vector3(9.65f, 0f, 47.05f), 45f, "barrel_03", 0.95f, barrelMat, scorchMat, enemyMask, isAmmoCrate: false, groupId: "FuelDepot", scale: 1.15f);
+            BuildExplosiveProp(envRoot.transform, "Gimmick_AmmoCrate_Depot", new Vector3(8.55f, 0f, 46.65f), 18f, "old_military_crate", 0.56f, woodMat, scorchMat, enemyMask, isAmmoCrate: true, groupId: "FuelDepot", scale: 1.35f);
             PlacePolyHavenProp(envRoot.transform, "barrel_03", "FuelBarrel_Prop_C", new Vector3(-12.2f, 0f, 51.6f), 185f, 0.95f, null, false, addBoxCollider: true);
             PlacePolyHavenProp(envRoot.transform, "metal_jerrycan_green", "FuelJerrycan_A", new Vector3(8.35f, 0f, 45.8f), 32f, 0.48f, null, false);
             PlacePolyHavenProp(envRoot.transform, "metal_jerrycan_green", "FuelJerrycan_B", new Vector3(8.62f, 0f, 46.2f), -18f, 0.48f, null, false);
+
+            // --- Sabotage Gimmick 4: Field Radio Generator (Active 15s Sound Masking) ---
+            var genRoot = new GameObject("Gimmick_Generator");
+            genRoot.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            genRoot.transform.SetParent(envRoot.transform, false);
+            genRoot.transform.position = new Vector3(14.2f, 0f, 55.5f);
+            genRoot.AddComponent<BoxCollider>().size = new Vector3(1.45f, 1.25f, 1.05f);
+            genRoot.AddComponent<SurfaceMaterialTag>().Configure(SurfaceMaterialType.Metal);
+            CreateStaticNoCol(genRoot.transform, PrimitiveType.Cube, "Gen_Body", new Vector3(0f, 0.60f, 0f), new Vector3(1.38f, 1.12f, 0.92f), craneMat);
+            CreateStaticNoCol(genRoot.transform, PrimitiveType.Cylinder, "Gen_Exhaust", new Vector3(0.45f, 1.35f, 0.2f), new Vector3(0.14f, 0.50f, 0.14f), rifleMat);
+            var genLamp = CreateStaticNoCol(genRoot.transform, PrimitiveType.Sphere, "Gen_StatusLamp", new Vector3(-0.35f, 1.22f, -0.35f), Vector3.one * 0.24f, hookMat);
+            var genSmoke = new GameObject("Gen_SmokeAnchor").transform;
+            genSmoke.SetParent(genRoot.transform, false);
+            genSmoke.localPosition = new Vector3(0.45f, 1.65f, 0.2f);
+            genRoot.AddComponent<GeneratorSabotageGimmick>().Configure(genLamp.GetComponent<Renderer>(), genSmoke, alarmRoot.GetComponent<AlarmBoxGimmick>());
 
             // Extraction Zone
             var extractGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -323,7 +314,7 @@ namespace SilenceGun.Editor
             extractGo.GetComponent<Collider>().isTrigger = true;
             extractGo.AddComponent<ExtractionZone>().Configure(extractGo.GetComponent<Renderer>());
 
-            // 5. Detailed Tactical Enemies (6 units)
+            // 5. Detailed Tactical Enemies (7 active + 2 Recon Crew + 1 Tank Commander)
             var enemiesRoot = new GameObject("Enemies_Stage1");
             var wpRoot = new GameObject("PatrolWaypoints");
 
@@ -334,17 +325,22 @@ namespace SilenceGun.Editor
 
             CreateTacticalEnemy(enemiesRoot.transform, "화물 순찰병 A", EnemyRole.Infantry,
                 new Vector3(-3.8f, 0f, 42f), 90f, false, false,
-                new[] { MakeWp(wpRoot.transform, "Wp_DockA1", new Vector3(-5.0f, 0f, 42f)), MakeWp(wpRoot.transform, "Wp_DockA2", new Vector3(-1.2f, 0f, 42f)) },
+                new[] { MakeWp(wpRoot.transform, "Wp_DockA1", new Vector3(-4.5f, 0f, 42f)), MakeWp(wpRoot.transform, "Wp_DockA2", new Vector3(8.0f, 0f, 44.5f)) },
                 obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
 
             CreateTacticalEnemy(enemiesRoot.transform, "화물 순찰병 B", EnemyRole.Infantry,
                 new Vector3(-2.0f, 0f, 41.2f), -90f, false, false,
-                new[] { MakeWp(wpRoot.transform, "Wp_DockB1", new Vector3(-1.8f, 0f, 41.2f)), MakeWp(wpRoot.transform, "Wp_DockB2", new Vector3(-4.2f, 0f, 41.2f)) },
+                new[] { MakeWp(wpRoot.transform, "Wp_DockB1", new Vector3(-1.8f, 0f, 41.2f)), MakeWp(wpRoot.transform, "Wp_DockB2", new Vector3(7.4f, 0f, 46.2f)) },
+                obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
+
+            CreateTacticalEnemy(enemiesRoot.transform, "보급고 경비병", EnemyRole.Infantry,
+                new Vector3(8.2f, 0f, 44.4f), 200f, false, false,
+                new[] { MakeWp(wpRoot.transform, "Wp_DepotA", new Vector3(8.2f, 0f, 44.4f)), MakeWp(wpRoot.transform, "Wp_DepotB", new Vector3(11.0f, 0f, 47.6f)) },
                 obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
 
             CreateTacticalEnemy(enemiesRoot.transform, "무전병", EnemyRole.RadioOperator,
                 new Vector3(7.2f, 0f, 48f), 180f, false, false,
-                new[] { MakeWp(wpRoot.transform, "Wp_RadioA", new Vector3(7.2f, 0f, 48f)), MakeWp(wpRoot.transform, "Wp_RadioB", new Vector3(4.2f, 0f, 56f)) },
+                new[] { MakeWp(wpRoot.transform, "Wp_RadioA", new Vector3(7.2f, 0f, 48f)), MakeWp(wpRoot.transform, "Wp_RadioB", new Vector3(4.2f, 0f, 52.5f)) },
                 obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
 
             CreateTacticalEnemy(enemiesRoot.transform, "망루 초소병", EnemyRole.WatchtowerSniper,
@@ -355,6 +351,21 @@ namespace SilenceGun.Editor
                 new Vector3(0f, 4.4f, 66.8f), 180f, true, true,
                 new[] { MakeWp(wpRoot.transform, "Wp_OfficerA", new Vector3(-6.5f, 4.4f, 66.8f)), MakeWp(wpRoot.transform, "Wp_OfficerB", new Vector3(6.5f, 4.4f, 66.8f)) },
                 obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat, midVision: 32f);
+
+            // Dismounting Crew & Tank Commander (start inactive inside vehicles)
+            EnemyDamageReceiver reconCrewA = CreateTacticalEnemy(enemiesRoot.transform, "정찰차 탑승병 A", EnemyRole.Infantry,
+                new Vector3(-4.8f, 0f, 22f), 0f, false, false,
+                null, obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
+            EnemyDamageReceiver reconCrewB = CreateTacticalEnemy(enemiesRoot.transform, "정찰차 탑승병 B", EnemyRole.Infantry,
+                new Vector3(-4.8f, 0f, 22f), 0f, false, false,
+                null, obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
+            EnemyDamageReceiver tankCommander = CreateTacticalEnemy(enemiesRoot.transform, "전차장", EnemyRole.HeavyHelmetGuard,
+                new Vector3(-9.0f, 2.2f, 56.5f), 180f, false, true,
+                null, obstacleMask, enemyMat, radioMat, officerMat, helmetMat, leatherMat, skinMat, rifleMat, woodMat);
+
+            // --- Tactical WW2 Vehicles (Destructible Weak Points!) ---
+            BuildReconCar(envRoot.transform, wpRoot.transform, new[] { reconCrewA.gameObject, reconCrewB.gameObject }, enemyMask, scorchMat);
+            BuildPanzerTank(envRoot.transform, wpRoot.transform, tankCommander.gameObject, enemyMask, scorchMat);
 
             // 6. Player Rig (Option A WW2 Humanoid FBX + Rifle IK if present, else verified Soldier.glb WW2 Allied Sniper)
             var playerGo = new GameObject("Player_Agent");
@@ -713,6 +724,31 @@ namespace SilenceGun.Editor
             xBraceB.transform.localRotation = Quaternion.Euler(0f, 0f, -36f);
             PlacePolyHavenProp(t, "old_military_crate", "TowerCrate", pos + new Vector3(1.5f, 6.31f, -1.2f), 14f, 0.46f, null, false);
 
+            // Climbable Wooden Ladder on West face of Watchtower
+            var ladRoot = new GameObject("Watchtower_Ladder");
+            ladRoot.transform.SetParent(t, false);
+            ladRoot.transform.localPosition = new Vector3(-2.55f, 0f, 0f);
+            CreateStaticNoCol(ladRoot.transform, PrimitiveType.Cube, "Rail_L", new Vector3(0f, 3.16f, -0.32f), new Vector3(0.10f, 6.4f, 0.10f), woodMat);
+            CreateStaticNoCol(ladRoot.transform, PrimitiveType.Cube, "Rail_R", new Vector3(0f, 3.16f,  0.32f), new Vector3(0.10f, 6.4f, 0.10f), woodMat);
+            for (int r = 0; r < 14; r++)
+            {
+                float ry = 0.42f + r * 0.44f;
+                CreateStaticNoCol(ladRoot.transform, PrimitiveType.Cube, $"Rung_{r:00}", new Vector3(0f, ry, 0f), new Vector3(0.08f, 0.06f, 0.62f), woodMat);
+            }
+            Vector3 wBot = pos + new Vector3(-3.35f, 0f, 0f);
+            Vector3 wTop = pos + new Vector3(-1.35f, 6.32f, 0f);
+            var botTrig = new GameObject("Ladder_BottomTrigger");
+            botTrig.transform.SetParent(ladRoot.transform, false);
+            botTrig.transform.position = wBot + Vector3.up * 0.9f;
+            var bc = botTrig.AddComponent<SphereCollider>(); bc.isTrigger = true; bc.radius = 2.1f;
+            botTrig.AddComponent<LadderClimbZone>().Configure(wBot, wTop, topExit: false, radius: 2.6f);
+
+            var topTrig = new GameObject("Ladder_TopTrigger");
+            topTrig.transform.SetParent(ladRoot.transform, false);
+            topTrig.transform.position = wTop + Vector3.up * 0.9f;
+            var tc = topTrig.AddComponent<SphereCollider>(); tc.isTrigger = true; tc.radius = 2.0f;
+            topTrig.AddComponent<LadderClimbZone>().Configure(wBot, wTop, topExit: true, radius: 2.5f);
+
             var spot = new GameObject("Tower_Searchlight").AddComponent<Light>();
             spot.transform.SetParent(t, false);
             spot.transform.localPosition = new Vector3(-1.4f, 7.4f, -2.6f);
@@ -1028,6 +1064,11 @@ namespace SilenceGun.Editor
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-312f, 258f), 124f, new Color(0.76f, 0.18f, 0.14f, 0.96f));
             Text assassinateTxt = assassinateBtn.GetComponentInChildren<Text>();
 
+            Button contextBtn = CreateSlicedButton("ContextActionBtn", tpsPanel.transform, pillSprite, font, "[행동]", 20,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 248f), new Vector2(310f, 58f), new Color(0.76f, 0.56f, 0.14f, 0.95f));
+            Text contextTxt = contextBtn.GetComponentInChildren<Text>();
+            contextBtn.gameObject.SetActive(false);
+
             Button routeToggleBtn = CreateSlicedButton("RouteToggleBtn", tpsPanel.transform, pillSprite, font, "▸ 경로 ON", 18,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(332f, -98f), new Vector2(156f, 42f), new Color(0.28f, 0.30f, 0.14f, 0.92f));
             Text routeToggleTxt = routeToggleBtn.GetComponentInChildren<Text>();
@@ -1150,6 +1191,12 @@ namespace SilenceGun.Editor
             Text scMaskTxt = CreateText("ScopeMaskText", scMaskRoot.transform, font, "무소음 기회", 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.95f, 1f, 0.72f));
             scMaskTxt.raycastTarget = false;
 
+            var supportedBadgeRoot = CreateSlicedPanel("SupportedAimBadge", scopePanel.transform, pillSprite, new Color(0.12f, 0.36f, 0.22f, 0.90f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f), new Vector2(220f, 38f)).gameObject;
+            Text supportedTxt = CreateText("SupportedAimText", supportedBadgeRoot.transform, font, "◎ 거치 안정화", 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.68f, 1f, 0.76f));
+            supportedTxt.raycastTarget = false;
+            supportedBadgeRoot.SetActive(false);
+
             // Ensure ReloadBarRoot & SoundMaskBanner draw cleanly ON TOP of Scope_Panel when reloading in scope!
             reloadBarRoot.transform.SetAsLastSibling();
             maskBannerRoot.transform.SetAsLastSibling();
@@ -1176,6 +1223,7 @@ namespace SilenceGun.Editor
             hudComp.WireScopeAngleBar(angleMarker, angleTxt);
             hudComp.WireZoomButtons(zoomInBtn, zoomOutBtn);
             hudComp.WireRouteToggle(routeToggleBtn, routeToggleTxt, routeToggleImg);
+            hudComp.WireInteractionControls(contextBtn, contextTxt, supportedBadgeRoot);
             hudComp.WireTacticalControls(
                 crouchBtn, crouchTxt, proneBtn, proneTxt, reloadBtn, scopeReloadBtn,
                 stoneBtn, stoneTxt, bandageBtn, bandageTxt, camPresetBtn, camPresetTxt, shoulderBtn,
@@ -1297,7 +1345,9 @@ namespace SilenceGun.Editor
                 new IntelHotspotData { id = "officer", title = "지휘 장교 · 철모", pinCategory = "Target", storyNote = "중앙 벙커 상부에서 순찰 중. 강화 철모를 착용하고 있어 저속 아음속탄(De Lisle)으로는 도탄될 수 있습니다. Kar98k 관통 사격을 권장합니다.", mapNormalizedPos = new Vector2(0.50f, 0.80f), cameraAnchorName = "Cam_Officer", pinColor = new Color(0.84f, 0.18f, 0.16f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Officer.png") },
                 new IntelHotspotData { id = "alarm", title = "경보기 배전반", pinCategory = "Alarm", storyNote = "중앙 벙커 전면 벽면의 사이렌 배전반입니다. 사전에 저격으로 파괴하면 수색 중인 보초병이 경보를 울리지 못합니다.", mapNormalizedPos = new Vector2(0.68f, 0.72f), cameraAnchorName = "Cam_Alarm", pinColor = new Color(0.85f, 0.64f, 0.12f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Alarm.png") },
                 new IntelHotspotData { id = "crane", title = "매달린 화물 고리", pinCategory = "Sabotage", storyNote = "보초병 2명이 교차 순찰하는 철도 하역장 상부입니다. 고리를 끊으면 사고사로 판정되어 시체를 들켜도 저격수가 발각되지 않습니다.", mapNormalizedPos = new Vector2(0.36f, 0.52f), cameraAnchorName = "Cam_Crane", pinColor = new Color(0.18f, 0.52f, 0.82f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Crane.png") },
-                new IntelHotspotData { id = "barrel", title = "연료 드럼통", pinCategory = "Sabotage", storyNote = "무전병 순찰로 인근에 적재된 연료통입니다. 폭발음이 크지만 무전병의 경보 호출을 즉시 차단하거나 적 시선을 유인할 수 있습니다.", mapNormalizedPos = new Vector2(0.76f, 0.54f), cameraAnchorName = "Cam_Barrel", pinColor = new Color(0.86f, 0.36f, 0.12f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Barrel.png") }
+                new IntelHotspotData { id = "barrel", title = "연료·탄약 보급고", pinCategory = "Sabotage", storyNote = "드럼통 3개와 탄약 상자가 밀집되어 있습니다. 한 발로 연쇄 대폭발을 일으켜 순찰 분대를 일괄 제압하세요!", mapNormalizedPos = new Vector2(0.76f, 0.54f), cameraAnchorName = "Cam_Barrel", pinColor = new Color(0.86f, 0.36f, 0.12f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Barrel.png") },
+                new IntelHotspotData { id = "recon", title = "순찰 정찰차", pinCategory = "Sabotage", storyNote = "기지 도로를 순찰하는 독일군 정찰차. 타이어를 쏴 기동 불능으로 만들거나 후면 연료통으로 완파하세요.", mapNormalizedPos = new Vector2(0.46f, 0.36f), cameraAnchorName = "Cam_Overview", pinColor = new Color(0.92f, 0.58f, 0.14f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Crane.png") },
+                new IntelHotspotData { id = "panzer", title = "4호 전차", pinCategory = "Target", storyNote = "전면 장갑은 도탄됩니다. 조종석 관측창 관통 또는 후면 연료통 유폭으로 무력화하세요!", mapNormalizedPos = new Vector2(0.50f, 0.66f), cameraAnchorName = "Cam_Officer", pinColor = new Color(0.88f, 0.24f, 0.16f, 0.95f), reconPhoto = TacticalUISpriteFactory.LoadSprite("UI_Recon_Officer.png") }
             };
 
             so.insertionPoints = new[]
@@ -1354,7 +1404,7 @@ namespace SilenceGun.Editor
             return go.transform;
         }
 
-        private static void CreateTacticalEnemy(
+        private static EnemyDamageReceiver CreateTacticalEnemy(
             Transform parent, string displayName, EnemyRole role,
             Vector3 pos, float yawDeg, bool critical, bool withHelmet,
             Transform[] waypoints, LayerMask obstacleMask,
@@ -1390,7 +1440,7 @@ namespace SilenceGun.Editor
                 receiver.Configure(displayName, critical, withHelmet, 0.72f, null, null, null, ragBodies, visRoot.transform);
                 var badgeOptA = root.AddComponent<EnemyStatusBadge3D>();
                 root.AddComponent<EnemyStealthAgent>().Configure(role, receiver, badgeOptA, waypoints, obstacleMask, midVision);
-                return;
+                return receiver;
             }
 
             GameObject soldierPrefab = LoadSoldierGlbPrefab();
@@ -1420,7 +1470,7 @@ namespace SilenceGun.Editor
 
                 var badgeGlb = root.AddComponent<EnemyStatusBadge3D>();
                 root.AddComponent<EnemyStealthAgent>().Configure(role, receiver, badgeGlb, waypoints, obstacleMask, midVision);
-                return;
+                return receiver;
             }
 
             Material bodyMat = critical ? officerMat : role == EnemyRole.RadioOperator ? radioMat : stdMat;
@@ -1509,6 +1559,7 @@ namespace SilenceGun.Editor
 
             var badge = root.AddComponent<EnemyStatusBadge3D>();
             root.AddComponent<EnemyStealthAgent>().Configure(role, receiver, badge, waypoints, obstacleMask, midVision);
+            return receiver;
         }
 
         private static GameObject CreateLimb(Transform parent, string name, PrimitiveType primitive, Vector3 localPos, Vector3 localScale, Material mat, EnemyDamageReceiver receiver, HitZone zone, float dmgMult, float mass)
@@ -2175,6 +2226,9 @@ namespace SilenceGun.Editor
                 float side = (i % 2 == 0) ? -1f : 1f;
                 float wx = side * (4.6f + (i % 7) * 3.1f);
                 float wz = 2f + (i * 1.95f) % 68f;
+                // Keep Recon Car loop (x in [-6.8,6.8], z in [20,38]) & Panzer lane (x in [-11,11], z in [53,60]) clear!
+                if (Mathf.Abs(wx) < 7.2f && wz > 19.5f && wz < 38.5f) continue;
+                if (Mathf.Abs(wx) < 11.5f && wz > 52.5f && wz < 60.5f) continue;
                 string slug = (i % 3 == 0) ? "fern_02" : "grass_medium_01";
                 float h = (slug == "fern_02") ? (0.45f + (i % 3) * 0.08f) : (0.28f + (i % 4) * 0.03f);
                 string tag = (slug == "fern_02") ? $"ScatterFern_{i:00}" : $"ScatterGrass_{i:00}";
@@ -2496,9 +2550,9 @@ namespace SilenceGun.Editor
             if (humAnimators.Length > 0)
             {
                 Debug.Log($"[VERIFY] Checking {humAnimators.Length} HumanoidRifleAnimator (Option A) units...");
-                if (humAnimators.Length != 7)
+                if (humAnimators.Length != 11)
                 {
-                    Debug.LogError($"[VERIFY FAIL] Expected 7 HumanoidRifleAnimator units (1 player + 6 enemies), got {humAnimators.Length}!");
+                    Debug.LogError($"[VERIFY FAIL] Expected 11 HumanoidRifleAnimator units (1 player + 7 base enemies + 2 recon crew + 1 tank commander), got {humAnimators.Length}!");
                     errors++;
                 }
 
@@ -3084,6 +3138,63 @@ namespace SilenceGun.Editor
             riflePivot.localRotation = Quaternion.identity;
             muzzleTransform = BuildRealBoltActionRifle(riflePivot, woodMat, rifleMat, withSuppressor: isPlayer, withScope: isPlayer, targetLength: isPlayer ? 1.02f : 1.00f);
 
+            // Attach layered grounded WW2 Hero Sniper costume (scrim hood, scarf, ghillie cape, webbing, pack & camo rifle wrap)
+            if (isPlayer && anim.isHuman)
+            {
+                Material scrimCapeMat = LoadMat("Mat_SniperScrimCape") ?? LoadMat("Mat_WW2_AlliedSniper_Cape");
+                Material scarfMat = LoadMat("Mat_SniperScarf") ?? LoadMat("Mat_WW2_AlliedSniper_Cape");
+                Material webMat = LoadMat("Mat_SniperWebbing") ?? LoadMat("Mat_LeatherWebbing");
+                Material helmetPaintMat = LoadMat("Mat_WW2_AlliedSniper_Helmet") ?? rifleMat;
+
+                Transform headBoneP = anim.GetBoneTransform(HumanBodyBones.Head);
+                Transform chestBoneP = anim.GetBoneTransform(HumanBodyBones.UpperChest)
+                    ?? anim.GetBoneTransform(HumanBodyBones.Chest)
+                    ?? anim.GetBoneTransform(HumanBodyBones.Spine);
+                Transform hipsBoneP = anim.GetBoneTransform(HumanBodyBones.Hips);
+
+                if (headBoneP != null)
+                {
+                    Transform hm = CreateMeterMount(headBoneP, "HeroSniperHeadGear_1m");
+                    Mesh hoodMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_SniperHood");
+                    if (hoodMesh != null)
+                        CreateMeshPart(hm, "Hero_SniperHood", hoodMesh, scrimCapeMat, new Vector3(0f, 0.11f, -0.02f), Vector3.zero, Vector3.one * 0.96f);
+                    Mesh scarfMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_SniperScarf");
+                    if (scarfMesh != null)
+                        CreateMeshPart(hm, "Hero_SniperScarf", scarfMesh, scarfMat, new Vector3(0f, -0.03f, 0.0f), Vector3.zero, Vector3.one * 0.96f);
+                }
+
+                if (chestBoneP != null)
+                {
+                    Transform cm = CreateMeterMount(chestBoneP, "HeroSniperChestGear_1m");
+                    Mesh capeMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_SniperGhillieCape");
+                    if (capeMesh != null)
+                        CreateMeshPart(cm, "Hero_GhillieCape", capeMesh, scrimCapeMat, new Vector3(0f, 0.14f, -0.03f), new Vector3(4f, 0f, 0f), Vector3.one * 0.92f);
+
+                    // Cross-body leather bandolier + 3 rifle ammo pouches + olive rucksack & rolled groundsheet
+                    var strap = CreateStaticNoCol(cm, PrimitiveType.Cube, "Hero_BandolierStrap", new Vector3(0f, 0.02f, 0.13f), new Vector3(0.055f, 0.42f, 0.035f), webMat);
+                    strap.transform.localRotation = Quaternion.Euler(0f, 0f, 34f);
+                    CreateStaticNoCol(cm, PrimitiveType.Cube, "Hero_Pouch_L", new Vector3(-0.11f, -0.10f, 0.14f), new Vector3(0.07f, 0.11f, 0.05f), webMat);
+                    CreateStaticNoCol(cm, PrimitiveType.Cube, "Hero_Pouch_C", new Vector3( 0.00f, -0.11f, 0.15f), new Vector3(0.07f, 0.11f, 0.05f), webMat);
+                    CreateStaticNoCol(cm, PrimitiveType.Cube, "Hero_Pouch_R", new Vector3( 0.11f, -0.10f, 0.14f), new Vector3(0.07f, 0.11f, 0.05f), webMat);
+
+                    // Back canvas field rucksack + rolled sleeping mat
+                    CreateStaticNoCol(cm, PrimitiveType.Cube, "Hero_Rucksack", new Vector3(0f, -0.04f, -0.19f), new Vector3(0.28f, 0.30f, 0.13f), scarfMat);
+                    var bedroll = CreateStaticNoCol(cm, PrimitiveType.Cylinder, "Hero_Bedroll", new Vector3(0f, 0.14f, -0.20f), new Vector3(0.09f, 0.18f, 0.09f), scrimCapeMat);
+                    bedroll.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+
+                if (hipsBoneP != null)
+                {
+                    Transform hpm = CreateMeterMount(hipsBoneP, "HeroSniperHipGear_1m");
+                    CreateStaticNoCol(hpm, PrimitiveType.Cube, "Hero_Canteen", new Vector3(0.18f, -0.02f, -0.05f), new Vector3(0.08f, 0.13f, 0.06f), helmetPaintMat);
+                    CreateStaticNoCol(hpm, PrimitiveType.Cube, "Hero_BinocPouch", new Vector3(-0.18f, 0.00f, 0.04f), new Vector3(0.10f, 0.12f, 0.08f), webMat);
+                }
+
+                // Subtle burlap camo scrim wraps along sniper rifle barrel & optical scope
+                CreateStaticNoCol(riflePivot, PrimitiveType.Cylinder, "Rifle_ScrimCloth_A", new Vector3(0f, 0.02f, 0.38f), new Vector3(0.052f, 0.09f, 0.052f), scrimCapeMat).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CreateStaticNoCol(riflePivot, PrimitiveType.Cylinder, "Rifle_ScrimCloth_B", new Vector3(0f, 0.02f, 0.62f), new Vector3(0.048f, 0.07f, 0.048f), scarfMat).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+
             // Attach vintage radio transceiver backpack on German Radio Operator
             if (isRadio && !isPlayer && anim.isHuman)
             {
@@ -3155,6 +3266,252 @@ namespace SilenceGun.Editor
             var sh = txt.gameObject.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0f, 0f, 0.78f);
             sh.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        private static void BuildExplosiveProp(
+            Transform parent, string name, Vector3 pos, float yaw,
+            string polySlug, float targetHeight, Material overrideMat, Material scorchMat,
+            LayerMask enemyMask, bool isAmmoCrate, string groupId, float scale)
+        {
+            var go = new GameObject(name);
+            go.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            Collider col;
+            if (isAmmoCrate)
+            {
+                var bc = go.AddComponent<BoxCollider>();
+                bc.center = new Vector3(0f, targetHeight * 0.5f, 0f);
+                bc.size = new Vector3(1.1f, targetHeight, 0.72f);
+                col = bc;
+            }
+            else
+            {
+                var cc = go.AddComponent<CapsuleCollider>();
+                cc.center = new Vector3(0f, targetHeight * 0.5f, 0f);
+                cc.height = targetHeight;
+                cc.radius = 0.36f;
+                col = cc;
+            }
+
+            Renderer[] renderers;
+            GameObject realProp = PlacePolyHavenProp(go.transform, polySlug, $"{name}_3D", pos, yaw, targetHeight, null, false, overrideMat: overrideMat);
+            if (realProp != null)
+            {
+                renderers = realProp.GetComponentsInChildren<Renderer>();
+            }
+            else
+            {
+                var prim = GameObject.CreatePrimitive(isAmmoCrate ? PrimitiveType.Cube : PrimitiveType.Cylinder);
+                Object.DestroyImmediate(prim.GetComponent<Collider>());
+                prim.transform.SetParent(go.transform, false);
+                prim.transform.localPosition = new Vector3(0f, targetHeight * 0.5f, 0f);
+                prim.transform.localScale = isAmmoCrate ? new Vector3(1.05f, targetHeight, 0.68f) : new Vector3(0.64f, targetHeight * 0.5f, 0.64f);
+                if (overrideMat != null) prim.GetComponent<Renderer>().sharedMaterial = overrideMat;
+                renderers = new[] { prim.GetComponent<Renderer>() };
+            }
+
+            go.AddComponent<ExplosiveBarrelGimmick>().Configure(enemyMask, renderers, col, isAmmoCrate, groupId, scale, scorchMat);
+        }
+
+        private static void BuildReconCar(
+            Transform envRoot, Transform wpRoot, GameObject[] crew,
+            LayerMask enemyMask, Material scorchMat)
+        {
+            Material hullMat = LoadMat("Mat_VehicleDunkelgelb") ?? LoadMat("Mat_CoverConcrete");
+            Material tireMat = LoadMat("Mat_VehicleTireRubber") ?? LoadMat("Mat_DarkRecess");
+            Material weakMat = LoadMat("Mat_VehicleWeakpoint") ?? LoadMat("Mat_FuelBarrelRed");
+            Material glassMat = LoadMat("Mat_VehicleViewport") ?? LoadMat("Mat_DarkRecess");
+
+            Mesh hullMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_ReconCar_Hull");
+            Mesh wheelMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_Vehicle_Wheel");
+
+            var carRoot = new GameObject("Vehicle_ReconCar");
+            carRoot.transform.SetParent(envRoot, false);
+            carRoot.transform.position = new Vector3(-4.8f, 0f, 22f);
+            carRoot.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+
+            var hullTf = new GameObject("Recon_HullVisual").transform;
+            hullTf.SetParent(carRoot.transform, false);
+            var hullObj = new GameObject("Recon_HullMesh");
+            hullObj.transform.SetParent(hullTf, false);
+            hullObj.AddComponent<MeshFilter>().sharedMesh = hullMesh;
+            var hullMr = hullObj.AddComponent<MeshRenderer>();
+            hullMr.sharedMaterial = hullMat;
+            var hullCol = hullObj.AddComponent<BoxCollider>();
+            hullCol.center = new Vector3(0f, 0.78f, 0f);
+            hullCol.size = new Vector3(1.85f, 1.05f, 4.05f);
+            hullObj.AddComponent<SurfaceMaterialTag>().Configure(SurfaceMaterialType.Metal);
+
+            // Windshield glass panel
+            CreateStaticNoCol(hullTf, PrimitiveType.Cube, "Recon_Windshield", new Vector3(0f, 1.32f, 0.36f), new Vector3(1.26f, 0.28f, 0.08f), glassMat).transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+
+            // 4 individually destructible Tires!
+            Vector3[] wOffsets =
+            {
+                new Vector3(-0.92f, 0.42f,  1.22f),
+                new Vector3( 0.92f, 0.42f,  1.22f),
+                new Vector3(-0.92f, 0.42f, -1.16f),
+                new Vector3( 0.92f, 0.42f, -1.16f)
+            };
+            string[] wNames = { "Tire_FL", "Tire_FR", "Tire_RL", "Tire_RR" };
+            var wheelTfs = new Transform[4];
+            var reconComp = carRoot.AddComponent<TacticalReconVehicle>();
+
+            for (int i = 0; i < 4; i++)
+            {
+                var wGo = new GameObject(wNames[i]);
+                wGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+                wGo.transform.SetParent(hullTf, false);
+                wGo.transform.localPosition = wOffsets[i];
+                wGo.AddComponent<MeshFilter>().sharedMesh = wheelMesh;
+                var wMr = wGo.AddComponent<MeshRenderer>();
+                wMr.sharedMaterial = tireMat;
+                var wCol = wGo.AddComponent<SphereCollider>();
+                wCol.radius = 0.46f;
+                wGo.AddComponent<VehicleWeakPoint>().Configure(
+                    VehiclePartType.Tire, "정찰차 타이어", 40f, 0.0f, true,
+                    "타이어 파열 · 기동 불능!", wGo.transform, recon: reconComp);
+                wheelTfs[i] = wGo.transform;
+            }
+
+            // Front Engine Grille weak point
+            var engGo = new GameObject("Recon_EngineGrille");
+            engGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            engGo.transform.SetParent(hullTf, false);
+            engGo.transform.localPosition = new Vector3(0f, 0.78f, 1.98f);
+            var engVis = CreateStaticNoCol(engGo.transform, PrimitiveType.Cube, "GrilleMesh", Vector3.zero, new Vector3(0.96f, 0.42f, 0.14f), glassMat);
+            engGo.AddComponent<BoxCollider>().size = new Vector3(1.05f, 0.50f, 0.25f);
+            engGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.EngineGrille, "엔진 그릴", 55f, 0.0f, true,
+                "엔진 과열 · 정지!", engVis.transform, recon: reconComp);
+
+            // Rear External Fuel Jerrycan weak point (explodes vehicle!)
+            var fuelGo = new GameObject("Recon_FuelJerrycan");
+            fuelGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            fuelGo.transform.SetParent(hullTf, false);
+            fuelGo.transform.localPosition = new Vector3(0f, 0.94f, -2.02f);
+            var fuelVis = CreateStaticNoCol(fuelGo.transform, PrimitiveType.Cube, "JerrycanMesh", Vector3.zero, new Vector3(0.56f, 0.54f, 0.28f), weakMat);
+            fuelGo.AddComponent<BoxCollider>().size = new Vector3(0.66f, 0.62f, 0.36f);
+            fuelGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.ExternalFuelTank, "외부 연료통", 45f, 0.0f, true,
+                "정찰차 연료통 대폭발!", fuelVis.transform, recon: reconComp);
+
+            var smokeAnchor = new GameObject("Recon_SmokeAnchor").transform;
+            smokeAnchor.SetParent(hullTf, false);
+            smokeAnchor.localPosition = new Vector3(0f, 1.15f, 1.55f);
+
+            Transform[] wps =
+            {
+                MakeWp(wpRoot, "Wp_Recon_1", new Vector3(-4.8f, 0f, 22f)),
+                MakeWp(wpRoot, "Wp_Recon_2", new Vector3( 5.2f, 0f, 22f)),
+                MakeWp(wpRoot, "Wp_Recon_3", new Vector3( 5.2f, 0f, 36f)),
+                MakeWp(wpRoot, "Wp_Recon_4", new Vector3(-4.8f, 0f, 36f))
+            };
+            reconComp.Configure(wps, hullTf, wheelTfs, smokeAnchor, new[] { hullMr }, scorchMat, crew, enemyMask);
+        }
+
+        private static void BuildPanzerTank(
+            Transform envRoot, Transform wpRoot, GameObject commander,
+            LayerMask enemyMask, Material scorchMat)
+        {
+            Material hullMat = LoadMat("Mat_VehiclePanzergrau") ?? LoadMat("Mat_CraneIron");
+            Material weakMat = LoadMat("Mat_VehicleWeakpoint") ?? LoadMat("Mat_FuelBarrelRed");
+            Material glassMat = LoadMat("Mat_VehicleViewport") ?? LoadMat("Mat_DarkRecess");
+
+            Mesh hullMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_Panzer_Hull");
+            Mesh turretMesh = WW2EquipmentMeshFactory.LoadMesh("WW2_Panzer_Turret");
+
+            var tankRoot = new GameObject("Vehicle_PanzerIV");
+            tankRoot.transform.SetParent(envRoot, false);
+            tankRoot.transform.position = new Vector3(-9.0f, 0f, 56.5f);
+            tankRoot.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+
+            var tankComp = tankRoot.AddComponent<TacticalPanzerTank>();
+
+            // Armored Hull (deflects shots with ricochet!)
+            var hullGo = new GameObject("Panzer_HullArmor");
+            hullGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            hullGo.transform.SetParent(tankRoot.transform, false);
+            hullGo.AddComponent<MeshFilter>().sharedMesh = hullMesh;
+            var hullMr = hullGo.AddComponent<MeshRenderer>();
+            hullMr.sharedMaterial = hullMat;
+            var hullCol = hullGo.AddComponent<BoxCollider>();
+            hullCol.center = new Vector3(0f, 0.96f, 0.1f);
+            hullCol.size = new Vector3(2.90f, 1.48f, 5.45f);
+            hullGo.AddComponent<SurfaceMaterialTag>().Configure(SurfaceMaterialType.HeavyArmor);
+            hullGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.HeavyArmorHull, "중장갑 차체", 999f, 99f, false,
+                "장갑 도탄", hullGo.transform, tank: tankComp);
+
+            // Turret (rotates slowly scanning approach)
+            var turretTf = new GameObject("Panzer_Turret").transform;
+            turretTf.SetParent(tankRoot.transform, false);
+            turretTf.localPosition = new Vector3(0f, 1.56f, 0.25f);
+            var turretMeshGo = new GameObject("Panzer_TurretMesh");
+            turretMeshGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            turretMeshGo.transform.SetParent(turretTf, false);
+            turretMeshGo.AddComponent<MeshFilter>().sharedMesh = turretMesh;
+            var turretMr = turretMeshGo.AddComponent<MeshRenderer>();
+            turretMr.sharedMaterial = hullMat;
+            var turretCol = turretMeshGo.AddComponent<BoxCollider>();
+            turretCol.center = new Vector3(0f, 0.44f, 0f);
+            turretCol.size = new Vector3(1.80f, 0.80f, 2.25f);
+            turretMeshGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.HeavyArmorHull, "전차 포탑 장갑", 999f, 99f, false,
+                "장갑 도탄", turretMeshGo.transform, tank: tankComp);
+
+            // Weak Point 1: Front Driver Vision Slit (kills driver & opens commander hatch!)
+            var slitGo = new GameObject("Panzer_DriverViewport");
+            slitGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            slitGo.transform.SetParent(tankRoot.transform, false);
+            slitGo.transform.localPosition = new Vector3(0.56f, 1.46f, 2.34f);
+            var slitVis = CreateStaticNoCol(slitGo.transform, PrimitiveType.Cube, "ViewportGlass", Vector3.zero, new Vector3(0.46f, 0.16f, 0.10f), glassMat);
+            slitGo.AddComponent<BoxCollider>().size = new Vector3(0.58f, 0.26f, 0.28f);
+            slitGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.DriverViewport, "조종석 관측창", 50f, 0.0f, true,
+                "조종수 관통 · 전차 정지!", slitVis.transform, tank: tankComp);
+
+            // Weak Point 2: Pivoting Commander Hatch
+            var hatchPivot = new GameObject("Panzer_CommanderHatchPivot").transform;
+            hatchPivot.SetParent(turretTf, false);
+            hatchPivot.localPosition = new Vector3(0f, 1.12f, -0.62f);
+            var hatchGo = new GameObject("Panzer_CommanderHatch");
+            hatchGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            hatchGo.transform.SetParent(hatchPivot, false);
+            hatchGo.transform.localPosition = new Vector3(0f, 0.04f, 0.28f);
+            var hatchVis = CreateStaticNoCol(hatchGo.transform, PrimitiveType.Cylinder, "HatchLid", Vector3.zero, new Vector3(0.58f, 0.06f, 0.58f), weakMat);
+            hatchGo.AddComponent<BoxCollider>().size = new Vector3(0.68f, 0.22f, 0.68f);
+            hatchGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.CommanderHatch, "전차장 해치", 50f, 0.0f, true,
+                "전차장 해치 무력화!", hatchVis.transform, tank: tankComp);
+
+            // Weak Point 3: Rear External Fuel Drums (triggers engine fire -> 2s secondary ammo-rack explosion!)
+            var fuelGo = new GameObject("Panzer_RearFuelDrums");
+            fuelGo.layer = SilenceGunProjectSetup.LayerSabotageTarget;
+            fuelGo.transform.SetParent(tankRoot.transform, false);
+            fuelGo.transform.localPosition = new Vector3(0f, 1.48f, -2.76f);
+            var drumL = CreateStaticNoCol(fuelGo.transform, PrimitiveType.Cylinder, "FuelDrum_L", new Vector3(-0.62f, 0f, 0f), new Vector3(0.46f, 0.48f, 0.46f), weakMat);
+            drumL.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var drumR = CreateStaticNoCol(fuelGo.transform, PrimitiveType.Cylinder, "FuelDrum_R", new Vector3( 0.62f, 0f, 0f), new Vector3(0.46f, 0.48f, 0.46f), weakMat);
+            drumR.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            fuelGo.AddComponent<BoxCollider>().size = new Vector3(2.15f, 0.58f, 0.62f);
+            fuelGo.AddComponent<VehicleWeakPoint>().Configure(
+                VehiclePartType.ExternalFuelTank, "후면 연료통", 55f, 0.0f, true,
+                "연료통 관통 · 탄약고 유폭 임박!", fuelGo.transform, tank: tankComp);
+
+            var smokeAnchor = new GameObject("Panzer_SmokeAnchor").transform;
+            smokeAnchor.SetParent(tankRoot.transform, false);
+            smokeAnchor.localPosition = new Vector3(0f, 1.72f, -2.1f);
+
+            Transform[] wps =
+            {
+                MakeWp(wpRoot, "Wp_Panzer_1", new Vector3(-9.0f, 0f, 56.5f)),
+                MakeWp(wpRoot, "Wp_Panzer_2", new Vector3( 9.0f, 0f, 56.5f))
+            };
+            tankComp.Configure(wps, turretTf, hatchPivot, commander, smokeAnchor, new[] { hullMr, turretMr }, scorchMat, enemyMask);
         }
     }
 }

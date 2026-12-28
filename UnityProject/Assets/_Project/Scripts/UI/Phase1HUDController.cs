@@ -75,6 +75,9 @@ namespace SilenceGun.UI
         [SerializeField] private Text scopeMaskBadgeText;
         [SerializeField] private RectTransform dropDiamondRt;
         [SerializeField] private RectTransform scopeLensRt;
+        [SerializeField] private Button contextActionButton;
+        [SerializeField] private Text contextActionText;
+        [SerializeField] private GameObject supportedAimBadgeRoot;
 
         private Coroutine _toastRoutine;
         private bool _updatingZoomSlider;
@@ -173,6 +176,8 @@ namespace SilenceGun.UI
             GameEvents.OnStoneCooldownChanged += HandleStoneCooldownChanged;
             GameEvents.OnBallisticDropUpdated += HandleBallisticDropUpdated;
             GameEvents.OnCameraPresetChanged += HandleCameraPresetChanged;
+            GameEvents.OnContextActionChanged += HandleContextActionChanged;
+            GameEvents.OnSupportedAimChanged += HandleSupportedAimChanged;
         }
 
         private void OnDisable()
@@ -194,6 +199,8 @@ namespace SilenceGun.UI
             GameEvents.OnStoneCooldownChanged -= HandleStoneCooldownChanged;
             GameEvents.OnBallisticDropUpdated -= HandleBallisticDropUpdated;
             GameEvents.OnCameraPresetChanged -= HandleCameraPresetChanged;
+            GameEvents.OnContextActionChanged -= HandleContextActionChanged;
+            GameEvents.OnSupportedAimChanged -= HandleSupportedAimChanged;
         }
 
         public void WireTacticalControls(
@@ -239,6 +246,13 @@ namespace SilenceGun.UI
             routeToggleButton = btn;
             routeToggleText = label;
             routeToggleImage = bg;
+        }
+
+        public void WireInteractionControls(Button ctxBtn, Text ctxTxt, GameObject supportedBadge)
+        {
+            contextActionButton = ctxBtn;
+            contextActionText = ctxTxt;
+            supportedAimBadgeRoot = supportedBadge;
         }
 
         private void Update()
@@ -293,6 +307,12 @@ namespace SilenceGun.UI
                 if (routeToggleText != null) routeToggleText.text = on ? "▸ 경로 ON" : "▸ 경로 OFF";
                 if (routeToggleImage != null) routeToggleImage.color = on ? new Color(0.28f, 0.30f, 0.14f, 0.92f) : new Color(0.16f, 0.18f, 0.18f, 0.78f);
             });
+            if (contextActionButton != null)
+            {
+                contextActionButton.onClick.AddListener(() => inputBridge?.TriggerContextAction());
+                contextActionButton.gameObject.SetActive(false);
+            }
+            if (supportedAimBadgeRoot != null) supportedAimBadgeRoot.SetActive(false);
             if (reloadBarRoot != null) reloadBarRoot.SetActive(false);
             if (maskBannerRoot != null) maskBannerRoot.SetActive(false);
             if (scopeMaskBadgeRoot != null) scopeMaskBadgeRoot.SetActive(false);
@@ -545,6 +565,18 @@ namespace SilenceGun.UI
         private void HandleCameraPresetChanged(bool isWide)
         {
             if (camPresetButtonText != null) camPresetButtonText.text = isWide ? "와이드" : "표준";
+        }
+
+        private void HandleContextActionChanged(bool available, string prompt)
+        {
+            if (contextActionButton == null) return;
+            contextActionButton.gameObject.SetActive(available);
+            if (contextActionText != null && available) contextActionText.text = prompt;
+        }
+
+        private void HandleSupportedAimChanged(bool supported)
+        {
+            if (supportedAimBadgeRoot != null) supportedAimBadgeRoot.SetActive(supported);
         }
 
         private void HandleBulletCamStateChanged(bool active, string callout)

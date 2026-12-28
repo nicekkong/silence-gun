@@ -107,13 +107,16 @@ namespace SilenceGun.Core
         {
             AudioClip clip = GetOverrideOrProcedural(id);
             if (clip == null) return;
-            AudioSource src = (id == "typewriter" || id == "stamp_slam" || id == "hit_confirm" || id == "footstep" || id == "alert_sting"
-                               || id == "dry_fire" || id == "tag_ping" || id == "bandage_heal" || id == "ammo_pickup" || id == "hit_flesh")
+            AudioSource src = (id == "typewriter" || id == "stamp_slam" || id == "hit_confirm" || id == "footstep"
+                               || id == "footstep_grass" || id == "footstep_concrete" || id == "footstep_wood" || id == "footstep_metal"
+                               || id == "bush_rustle" || id == "ladder_step" || id == "vault_whoosh"
+                               || id == "alert_sting" || id == "dry_fire" || id == "tag_ping"
+                               || id == "bandage_heal" || id == "ammo_pickup" || id == "hit_flesh")
                 ? _uiSource
-                : (id == "shot_quiet" || id == "shot_heavy" || id == "explosion")
+                : (id == "shot_quiet" || id == "shot_heavy" || id == "explosion" || id == "explosion_big")
                     ? _primarySource
                     : _reverbSource;
-            if (id == "footstep") volume *= 0.34f;
+            if (id.StartsWith("footstep") || id == "ladder_step") volume *= 0.34f;
             if (src != null) src.PlayOneShot(clip, Mathf.Clamp01(volume));
         }
 
@@ -147,7 +150,19 @@ namespace SilenceGun.Core
             "hit_flesh",
             "enemy_pain",
             "enemy_death",
-            "rifle_drop"
+            "rifle_drop",
+            "explosion_big",
+            "ricochet",
+            "tire_pop",
+            "bush_rustle",
+            "footstep_grass",
+            "footstep_concrete",
+            "footstep_wood",
+            "footstep_metal",
+            "vault_whoosh",
+            "ladder_step",
+            "generator_overload",
+            "vehicle_stall"
         };
 
         private void BuildEssentialClips()
@@ -199,6 +214,18 @@ namespace SilenceGun.Core
                 case "enemy_pain": created = CreateEnemyPain(); break;
                 case "enemy_death": created = CreateEnemyDeath(); break;
                 case "rifle_drop": created = CreateRifleDrop(); break;
+                case "explosion_big": created = CreateExplosionBig(); break;
+                case "ricochet": created = CreateRicochet(); break;
+                case "tire_pop": created = CreateTirePop(); break;
+                case "bush_rustle": created = CreateBushRustle(); break;
+                case "footstep_grass": created = CreateSurfaceFootstep("footstep_grass", 260f, 0.25f, 811); break;
+                case "footstep_concrete": created = CreateSurfaceFootstep("footstep_concrete", 190f, 0.08f, 812); break;
+                case "footstep_wood": created = CreateSurfaceFootstep("footstep_wood", 145f, 0.14f, 813); break;
+                case "footstep_metal": created = CreateSurfaceFootstep("footstep_metal", 460f, 0.10f, 814); break;
+                case "vault_whoosh": created = CreateVaultWhoosh(); break;
+                case "ladder_step": created = CreateSurfaceFootstep("ladder_step", 165f, 0.18f, 815); break;
+                case "generator_overload": created = CreateGeneratorOverload(); break;
+                case "vehicle_stall": created = CreateVehicleStall(); break;
             }
             if (created != null) _clips[id] = created;
             return created;
@@ -692,6 +719,165 @@ namespace SilenceGun.Core
                 data[i] = Mathf.Clamp(s * 0.75f, -0.95f, 0.95f);
             }
             return MakeClip("rifle_drop", data);
+        }
+
+        private static AudioClip CreateExplosionBig()
+        {
+            const float dur = 1.9f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(901);
+            float lpLow = 0f;
+            float lpMid = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lpLow += (white - lpLow) * 0.025f;
+                lpMid += (white - lpMid) * 0.14f;
+
+                float shock = Mathf.Sin(2f * Mathf.PI * (76f * Mathf.Exp(-t * 14f) + 28f) * t) * Mathf.Exp(-t * 4.8f) * 1.15f;
+                float crack = white * Mathf.Exp(-t * 24f) * 0.65f;
+                float rumble = lpLow * Mathf.Exp(-t * 1.85f) * 1.65f;
+                float fire = (lpMid - lpLow) * Mathf.Exp(-t * 2.4f) * (0.55f + 0.35f * Mathf.Sin(t * 27f));
+                data[i] = Mathf.Clamp((shock + crack + rumble + fire) * 0.78f, -0.96f, 0.96f);
+            }
+            return MakeClip("explosion_big", data);
+        }
+
+        private static AudioClip CreateRicochet()
+        {
+            const float dur = 0.42f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            float phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float u = t / dur;
+                float freq = Mathf.Lerp(2850f, 920f, Mathf.Pow(u, 0.65f));
+                phase += 2f * Mathf.PI * freq / SampleRate;
+                float ping = Mathf.Sin(2f * Mathf.PI * 3400f * t) * Mathf.Exp(-t * 36f) * 0.5f;
+                float whine = Mathf.Sin(phase) * Mathf.Exp(-t * 6.5f) * 0.65f;
+                data[i] = Mathf.Clamp(ping + whine, -0.95f, 0.95f);
+            }
+            return MakeClip("ricochet", data);
+        }
+
+        private static AudioClip CreateTirePop()
+        {
+            const float dur = 0.38f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(902);
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.28f;
+                float pop = Mathf.Sin(2f * Mathf.PI * 115f * t) * Mathf.Exp(-t * 42f) * 0.95f;
+                float hiss = (white - lp) * Mathf.Exp(-t * 8.5f) * 0.55f;
+                data[i] = Mathf.Clamp(pop + hiss, -0.95f, 0.95f);
+            }
+            return MakeClip("tire_pop", data);
+        }
+
+        private static AudioClip CreateBushRustle()
+        {
+            const float dur = 0.34f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(903);
+            float lp = 0f;
+            float lp2 = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.34f;
+                lp2 += (lp - lp2) * 0.14f;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / dur));
+                float mod = 0.6f + 0.4f * Mathf.Sin(t * 46f);
+                data[i] = Mathf.Clamp((lp - lp2) * env * mod * 0.72f, -0.95f, 0.95f);
+            }
+            return MakeClip("bush_rustle", data);
+        }
+
+        private static AudioClip CreateSurfaceFootstep(string name, float toneHz, float noiseBlend, int seed)
+        {
+            const float dur = 0.15f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(seed);
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * noiseBlend;
+                float thud = Mathf.Sin(2f * Mathf.PI * toneHz * t) * Mathf.Exp(-t * 36f) * 0.55f;
+                float grit = lp * Mathf.Exp(-t * 28f) * 0.65f;
+                data[i] = Mathf.Clamp((thud + grit) * 0.85f, -0.95f, 0.95f);
+            }
+            return MakeClip(name, data);
+        }
+
+        private static AudioClip CreateVaultWhoosh()
+        {
+            const float dur = 0.28f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(904);
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.20f;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / dur));
+                float thump = t > 0.16f ? Mathf.Sin(2f * Mathf.PI * 110f * (t - 0.16f)) * Mathf.Exp(-(t - 0.16f) * 32f) * 0.55f : 0f;
+                data[i] = Mathf.Clamp(lp * env * 0.58f + thump, -0.95f, 0.95f);
+            }
+            return MakeClip("vault_whoosh", data);
+        }
+
+        private static AudioClip CreateGeneratorOverload()
+        {
+            const float dur = 1.6f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(905);
+            float phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float freq = Mathf.Lerp(110f, 620f, Mathf.Clamp01(t / 0.85f));
+                phase += 2f * Mathf.PI * freq / SampleRate;
+                float zap = (float)(rng.NextDouble() * 2.0 - 1.0) * (Mathf.Sin(t * 58f) > 0.6f ? 0.55f : 0.18f);
+                float env = Mathf.Clamp01(t / 0.08f) * Mathf.Exp(-Mathf.Max(0f, t - 0.9f) * 3.0f);
+                data[i] = Mathf.Clamp((Mathf.Sin(phase) * 0.45f + zap * 0.55f) * env * 0.78f, -0.95f, 0.95f);
+            }
+            return MakeClip("generator_overload", data);
+        }
+
+        private static AudioClip CreateVehicleStall()
+        {
+            const float dur = 0.85f;
+            int n = Mathf.CeilToInt(dur * SampleRate);
+            var data = new float[n];
+            var rng = new System.Random(906);
+            float lp = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.22f;
+                float chug = Mathf.Sin(2f * Mathf.PI * (65f - 28f * t) * t) * Mathf.Clamp01(Mathf.Sin(t * 28f)) * Mathf.Exp(-t * 2.6f) * 0.65f;
+                float steam = (white - lp) * Mathf.Clamp01((t - 0.25f) * 4f) * Mathf.Exp(-(t - 0.25f) * 2.5f) * 0.35f;
+                data[i] = Mathf.Clamp(chug + steam, -0.95f, 0.95f);
+            }
+            return MakeClip("vehicle_stall", data);
         }
 
         private static AudioClip MakeClip(string name, float[] samples)

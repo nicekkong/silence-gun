@@ -43,6 +43,17 @@ namespace SilenceGun.Environment
             _nextTimer = firstFlyoverDelay;
         }
 
+        public void TriggerManualMasking(float durationSeconds, string sourceLabel)
+        {
+            _isMaskingActive = true;
+            _remainingSeconds = Mathf.Max(_remainingSeconds, durationSeconds);
+            SoundMaskingState.IsActive = true;
+            SoundMaskingState.RemainingSeconds = _remainingSeconds;
+            _uiTickTimer = 0f;
+            GameEvents.RaiseSoundMaskingChanged(true, _remainingSeconds);
+            GameEvents.RaiseHitFeedback($"{sourceLabel}! {_remainingSeconds:F0}초간 무소음 저격 창구 확보!");
+        }
+
         private void OnDestroy()
         {
             if (_instance == this)

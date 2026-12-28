@@ -127,6 +127,43 @@ namespace SilenceGun.Core
     public interface ISwayProvider
     {
         float StanceSwayMultiplier { get; }
+        bool IsSupportedAim { get; }
+    }
+
+    public interface IContextInteractable
+    {
+        string InteractionPrompt { get; }
+        int InteractionPriority { get; }
+        bool CanInteract(Transform actor);
+        void Interact(Transform actor);
+    }
+
+    public interface IExplosionShockable
+    {
+        void ApplyExplosionShock(Vector3 blastCenter);
+    }
+
+    public interface ILadderClimber
+    {
+        void BeginLadderClimb(Vector3 bottomWorld, Vector3 topWorld, bool climbUp, Vector3 facing);
+    }
+
+    public interface ICoverSurfaceMarker
+    {
+    }
+
+    public interface ICrewAlertable
+    {
+        void NotifySquadAlert(Vector3 pos);
+    }
+
+    public interface IVehicleWeakPoint
+    {
+        bool IsHeavyArmorHull { get; }
+        bool ShouldTriggerBulletCam { get; }
+        string BulletCamCallout { get; }
+        string DisplayLabel { get; }
+        string TargetDisplayName { get; }
     }
 
     public interface IResupplyReceiver

@@ -218,7 +218,8 @@ namespace SilenceGun.Weapons
                 return;
             }
 
-            ImpactVfxSpawner.Instance.SpawnDust(hitPoint, hitNormal);
+            SurfaceMaterialType surface = SurfaceMaterialTag.Resolve(col, hitPoint);
+            ImpactVfxSpawner.Instance.SpawnSurfaceImpact(surface, hitPoint, hitNormal);
             GameEvents.RaiseNoiseEmitted(new NoiseEvent
             {
                 Position = hitPoint,
@@ -249,6 +250,24 @@ namespace SilenceGun.Weapons
                 traj.IsCriticalTarget = hitbox.Owner.IsCriticalTarget;
                 traj.WillHitHelmet = hitbox.Zone == HitZone.Head && hitbox.Owner.HasHelmet;
                 traj.TargetName = hitbox.Owner.TargetDisplayName;
+                return;
+            }
+
+            IVehicleWeakPoint weakPoint = col.GetComponent<IVehicleWeakPoint>();
+            if (weakPoint != null)
+            {
+                if (weakPoint.IsHeavyArmorHull || !weakPoint.ShouldTriggerBulletCam)
+                {
+                    traj.HitZone = HitZone.Torso;
+                    traj.IsCriticalTarget = false;
+                    traj.TargetName = weakPoint.TargetDisplayName;
+                }
+                else
+                {
+                    traj.HitZone = HitZone.Gimmick;
+                    traj.IsCriticalTarget = true;
+                    traj.TargetName = weakPoint.BulletCamCallout;
+                }
                 return;
             }
 

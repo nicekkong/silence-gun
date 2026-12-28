@@ -269,6 +269,8 @@ namespace SilenceGun.Weapons
 
         private static string BuildCallout(PredictedTrajectory traj)
         {
+            if (traj.HitZone == HitZone.Gimmick && !string.IsNullOrEmpty(traj.TargetName))
+                return $"{traj.TargetName} · {traj.DistanceMeters:F0}m";
             if (traj.WillHitHelmet) return $"철모 타격! · {traj.DistanceMeters:F0}m";
             if (traj.HitZone == HitZone.Head) return $"장거리 헤드샷 · {traj.DistanceMeters:F0}m";
             if (traj.IsCriticalTarget) return $"핵심 표적 제거 · {traj.DistanceMeters:F0}m";

@@ -21,13 +21,13 @@ namespace SilenceGun.Editor
         {
             PlayerSettings.companyName = "SilenceGunStudio";
             PlayerSettings.productName = "SILENCE GUN";
-            PlayerSettings.bundleVersion = "0.1.7";
+            PlayerSettings.bundleVersion = "0.1.8";
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.silencegunstudio.silencegun");
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.bundleVersionCode = 8;
+            PlayerSettings.Android.bundleVersionCode = 9;
 
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]

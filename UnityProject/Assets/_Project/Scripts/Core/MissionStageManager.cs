@@ -26,6 +26,9 @@ namespace SilenceGun.Core
         private int _alarmDisabledCount;
         private int _sabotageCount;
         private bool _extractionUnlocked;
+        private bool _subFuelDepotDone;
+        private bool _subVehicleDone;
+        private bool _subGeneratorDone;
 
         public static MissionStageManager Instance
         {
@@ -87,7 +90,44 @@ namespace SilenceGun.Core
             _state = MissionState.InProgress;
             _criticalRemaining = totalCriticalTargets;
             _extractionUnlocked = false;
+            _subFuelDepotDone = false;
+            _subVehicleDone = false;
+            _subGeneratorDone = false;
             BroadcastObjective();
+            GameEvents.RaiseSubObjectivesUpdated(FormatSubChecklist());
+        }
+
+        public void NotifySubObjectiveProgress(string subId)
+        {
+            if (_state != MissionState.InProgress || string.IsNullOrEmpty(subId)) return;
+            string completedLabel = string.Empty;
+            if (subId == "FuelDepot" && !_subFuelDepotDone)
+            {
+                _subFuelDepotDone = true;
+                completedLabel = "연료·탄약 보급고 폭파";
+            }
+            else if (subId == "Vehicle" && !_subVehicleDone)
+            {
+                _subVehicleDone = true;
+                completedLabel = "정찰차 / 전차 무력화";
+            }
+            else if (subId == "Generator" && !_subGeneratorDone)
+            {
+                _subGeneratorDone = true;
+                completedLabel = "무전 발전기 사보타주";
+            }
+
+            if (!string.IsNullOrEmpty(completedLabel))
+            {
+                _sabotageCount++;
+                GameEvents.RaiseSubObjectivesUpdated(FormatSubChecklist());
+                GameEvents.RaiseHitFeedback($"★ 서브 작전 완료: {completedLabel}");
+            }
+        }
+
+        private string FormatSubChecklist()
+        {
+            return $"{(_subFuelDepotDone ? "☑" : "☐")} 보급고 폭파  ·  {(_subVehicleDone ? "☑" : "☐")} 차량 무력화  ·  {(_subGeneratorDone ? "☑" : "☐")} 발전기 파괴";
         }
 
         public void NotifyExtractionReached()
@@ -96,7 +136,8 @@ namespace SilenceGun.Core
             _state = MissionState.Victory;
 
             bool ghost = !_everTriggeredAlert;
-            bool tacticalSabotage = _accidentKillCount > 0 || _alarmDisabledCount > 0 || _sabotageCount > 0;
+            int subDoneCount = (_subFuelDepotDone ? 1 : 0) + (_subVehicleDone ? 1 : 0) + (_subGeneratorDone ? 1 : 0);
+            bool tacticalSabotage = _accidentKillCount > 0 || _alarmDisabledCount > 0 || _sabotageCount > 0 || subDoneCount > 0;
 
             int stars = 1;
             if (ghost) stars++;
@@ -105,7 +146,7 @@ namespace SilenceGun.Core
             string summary =
                 $"★ 작전 완수 (핵심 표적 제거 & 탈출)\n" +
                 $"{(ghost ? "★" : "☆")} Ghost 무경보 달성 ({(ghost ? "성공" : "경보 발생")})\n" +
-                $"{(tacticalSabotage ? "★" : "☆")} 전술 사보타주/사고사 (사고사 {_accidentKillCount} · 경보기 차단 {_alarmDisabledCount})";
+                $"{(tacticalSabotage ? "★" : "☆")} 전술 사보타주 (서브 {subDoneCount}/3 · 사고사 {_accidentKillCount} · 경보기 {_alarmDisabledCount})";
 
             TimeScaleManager.Instance.ResetAll();
             GameEvents.RaiseMissionEnded(true, stars, summary);
@@ -171,13 +212,13 @@ namespace SilenceGun.Core
             {
                 GameEvents.RaiseMissionObjectiveUpdated(
                     "탈출 지점으로 이동 (녹색 신호탄)",
-                    $"Ghost 유지: {(!_everTriggeredAlert ? "양호" : "해제")}");
+                    FormatSubChecklist());
             }
             else
             {
                 GameEvents.RaiseMissionObjectiveUpdated(
                     $"{primaryObjectiveText} ({totalCriticalTargets - _criticalRemaining}/{totalCriticalTargets})",
-                    "화물 고리·경보기 배전반을 활용하세요");
+                    FormatSubChecklist());
             }
         }
     }
