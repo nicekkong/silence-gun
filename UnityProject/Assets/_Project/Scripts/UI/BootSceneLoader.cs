@@ -13,6 +13,7 @@ namespace SilenceGun.UI
     {
         [SerializeField] private string targetSceneName = "Stage01_NormandyOutpost";
 
+        private GameObject _bootCanvasGo;
         private Image _progressFill;
         private Text _percentText;
         private Text _statusText;
@@ -38,7 +39,8 @@ namespace SilenceGun.UI
                 font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
 
-            var canvasGo = new GameObject("BootCanvas");
+            _bootCanvasGo = new GameObject("BootCanvas");
+            var canvasGo = _bootCanvasGo;
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -194,6 +196,9 @@ namespace SilenceGun.UI
             {
                 yield return null;
             }
+
+            if (_bootCanvasGo != null) Destroy(_bootCanvasGo);
+            Destroy(gameObject);
         }
     }
 }

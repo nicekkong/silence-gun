@@ -35,7 +35,10 @@ namespace SilenceGun.Editor
 
             var loaderGo = new GameObject("[BootLoader]");
             loaderGo.AddComponent<BootSceneLoader>();
-            loaderGo.AddComponent<RuntimeExceptionOverlay>();
+
+            // Keep RuntimeExceptionOverlay on its own GameObject so DontDestroyOnLoad never persists BootCanvas
+            var overlayGo = new GameObject("[RuntimeExceptionOverlay]");
+            overlayGo.AddComponent<RuntimeExceptionOverlay>();
 
             EditorSceneManager.SaveScene(scene, BootScenePath);
             Debug.Log($"[SILENCE GUN] Lightweight async boot scene built at {BootScenePath}");
